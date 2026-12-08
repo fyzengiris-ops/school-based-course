@@ -1,4 +1,4 @@
-/* 教师端 · 自习室/校本课 · 课程列表（改自点播库） */
+/* 教师端 · 自习室/校本课 · 资源列表（改自点播库） */
 :root {
   --xb-teal: #1eb8a8;
   --xb-teal-hover: #18a898;
@@ -282,7 +282,7 @@
   flex-direction: column;
 }
 
-/* 教务课程库：高度随内容，避免数据下方大块空白；并保证 hidden 面板不占位 */
+/* 教务资源库：高度随内容，避免数据下方大块空白；并保证 hidden 面板不占位 */
 .xb-card--auto {
   min-height: 0;
 }
@@ -291,9 +291,124 @@
   display: none !important;
 }
 
-/* —— 教务 · 课程管理 —— */
+/* —— 教务 · 资源管理 —— */
 .xb-card--manage {
   position: relative;
+}
+
+.tc-place-head {
+  margin-bottom: 12px;
+}
+
+.tc-place-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #222;
+}
+
+#pc-teacher-lib .tc-place-tree {
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__row {
+  min-height: 36px;
+  cursor: pointer;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__row--pack,
+#pc-teacher-lib .tc-place-tree .res-node__row--sec,
+#pc-teacher-lib .tc-place-tree .res-node__row--pack.res-node__row--fixed {
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+  border-radius: 0;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__row--pack.res-node__row--fixed .res-node__name,
+#pc-teacher-lib .tc-place-tree .res-node__row--pack .res-node__name {
+  color: #222;
+  font-weight: 700;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node--pack > .res-node__kids,
+#pc-teacher-lib .tc-place-tree .res-node--pack:has(> .res-node__row--fixed) > .res-node__kids {
+  border-left-color: #eee;
+}
+
+#pc-teacher-lib .tc-place-tree .res-file {
+  cursor: default;
+}
+
+#pc-teacher-lib .tc-place-card {
+  position: relative;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__row.is-selected,
+#pc-teacher-lib .tc-place-tree .res-node__row--pack.res-node__row--fixed.is-selected {
+  background: #e8f8f5;
+  box-shadow: inset 3px 0 0 #1eb8a8;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__row:not(.is-selected):hover {
+  background: #f7f9f9;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__more {
+  margin-left: auto;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+#pc-teacher-lib .tc-place-tree .res-node__edit .res-share-compose__input {
+  max-width: 320px;
+}
+
+#pc-teacher-lib .tc-place-file {
+  min-height: 36px;
+}
+
+#pc-teacher-lib .tc-place-file:hover {
+  background: #f7f9f9;
+}
+
+#pc-teacher-lib .tc-place-file .res-node__more {
+  margin-left: auto;
+  margin-right: -4px;
+}
+
+.tc-place-tools {
+  display: flex;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.tc-place-tools .res-share-new-pack {
+  margin-left: 0;
+}
+
+.tc-place-learners .res-learner-cards > .res-learner-node > .res-learner-node__row {
+  cursor: pointer;
+}
+
+.tc-place-learners .res-learner-class-count {
+  margin-left: auto;
+  padding-right: 4px;
+  color: #0f8f82;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .jw-manage-head {
@@ -306,6 +421,66 @@
 
 .jw-manage-head .proto-diff-pin {
   margin-right: auto;
+}
+
+.jw-manage-source-tabs {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid #e6ebf0;
+}
+
+.jw-manage-source-tabs .proto-diff-pin {
+  margin-right: -12px;
+  margin-bottom: 12px;
+}
+
+.jw-manage-source-tab {
+  position: relative;
+  padding: 0 2px 12px;
+  border: 0;
+  background: transparent;
+  color: #66707a;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.jw-manage-source-tab.is-active {
+  color: #1abc9c;
+  font-weight: 600;
+}
+
+.jw-manage-source-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #1abc9c;
+  border-radius: 1px;
+}
+
+.jw-manage-filters .xb-filter-row {
+  align-items: center;
+}
+
+.jw-manage-publish-btn {
+  margin-left: auto;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 0 16px;
+  line-height: 30px;
+  box-sizing: border-box;
+  align-self: center;
+}
+
+.xb-table--manage .col-teacher {
+  width: 88px;
+  white-space: nowrap;
 }
 
 .xb-card--learners .jw-publish-crumb {
@@ -670,7 +845,11 @@
   cursor: pointer;
 }
 
-.jw-learn-data-dim + .jw-learn-data-dim {
+.jw-learn-data-dim[hidden] {
+  display: none;
+}
+
+.jw-learn-data-dim:not([hidden]) ~ .jw-learn-data-dim:not([hidden]) {
   border-left: 1px solid #e8e8e8;
 }
 
@@ -678,6 +857,68 @@
   background: #fff;
   color: var(--xb-teal);
   font-weight: 500;
+}
+
+.jw-tdata-subject-bar {
+  margin-bottom: 16px;
+}
+
+.jw-tdata-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(520px, calc(100% - 48px));
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.jw-tdata-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: #e8f8f6;
+}
+
+.jw-tdata-dialog__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.jw-tdata-dialog__close {
+  border: none;
+  background: transparent;
+  width: 28px;
+  height: 28px;
+  font-size: 20px;
+  line-height: 1;
+  color: #666;
+  cursor: pointer;
+}
+
+.jw-tdata-dialog__body {
+  padding: 16px 20px 8px;
+}
+
+.xb-table--tdata .col-action,
+.xb-table--tdata td:last-child {
+  text-align: left;
+}
+
+.jw-tdata .jw-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--xb-teal);
+  font: inherit;
+  cursor: pointer;
+}
+
+.jw-tdata .jw-link:hover {
+  text-decoration: underline;
 }
 
 .jw-learn-data-export {
@@ -1738,7 +1979,7 @@
   color: #bfbfbf;
 }
 
-/* —— 教务 · 发布课程 —— */
+/* —— 教务 · 发布资源 —— */
 .xb-card--publish {
   padding: 16px 28px 28px;
 }
@@ -2539,12 +2780,12 @@
   color: #bbb;
 }
 
-/* —— 教务 · 添加课程弹窗 —— */
+/* —— 教务 · 添加资源弹窗 —— */
 .xb-modal--add-course {
   z-index: 130;
 }
 
-/* 从「添加课程」再打开添加视频课 / 选微课 / 配套弹层时压在上层 */
+/* 从「添加资源」再打开添加视频课 / 选微课 / 配套弹层时压在上层 */
 #xb-add-modal.is-above-jw {
   z-index: 140;
 }
@@ -2637,6 +2878,10 @@
   margin-bottom: 12px;
 }
 
+.jw-add-course__label-row[hidden] {
+  display: none !important;
+}
+
 .jw-add-course__type-row .xb-select {
   min-width: 140px;
 }
@@ -2668,6 +2913,17 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1;
+}
+
+#pc-teacher-lib .tc-course-pick {
+  height: 380px;
+  min-height: 360px;
+  border: 1px solid #e5e5e5;
+  border-radius: 4px;
+}
+
+#xb-add-modal.is-teacher-upload .xb-tabs {
+  display: none;
 }
 
 .jw-add-course__picker {
@@ -4447,6 +4703,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#pc-teacher-lib .tc-course-pick .xb-pick__item.is-disabled {
+  color: #b7bdbb;
+  cursor: not-allowed;
+}
+
+#pc-teacher-lib .tc-course-pick .xb-pick__item.is-disabled:hover {
+  background: transparent;
+}
+
+#pc-teacher-lib .tc-course-pick .xb-pick__item.is-disabled input {
+  cursor: not-allowed;
 }
 
 .xb-pick__right {

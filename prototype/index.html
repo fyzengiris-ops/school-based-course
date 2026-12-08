@@ -4,8 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>校本课 · 原型框架 V0.8.5</title>
-    <link rel="stylesheet" href="./css/style.css?v=085-pack-dots" />
-    <link rel="stylesheet" href="./css/teacher-lib.css?v=085-sys-pack-lock" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/style.css?v=085-pad-search-inline" />
+    <link rel="stylesheet" href="./css/teacher-lib.css?v=085-jw-pub-align" />
+    <link rel="stylesheet" href="./css/prd.css?v=085-req-toggle" />
   </head>
   <body data-terminal="pc" data-mode="proto">
     <!-- 业务流程：角落「流程」可回看；默认直接进产品方案 -->
@@ -58,6 +62,14 @@
             <path fill="currentColor" d="M2.1 3.5 3.5 2.1l18.4 18.4-1.4 1.4-3.3-3.3A12.6 12.6 0 0 1 12 19.5C7 19.5 2.7 16.4 1 12c.7-1.8 1.8-3.4 3.2-4.7L2.1 3.5zM12 7a5 5 0 0 1 4.9 6.1l-1.6-1.6A3 3 0 0 0 12.5 8.7L12 7zm10.9 5c-.7 1.8-1.8 3.4-3.2 4.7l-1.5-1.5c1.1-1 2-2.1 2.6-3.2C18.8 8.9 15.6 6.5 12 6.5c-.6 0-1.1.1-1.7.2L8.7 5.1A12.5 12.5 0 0 1 12 4.5c5 0 9.3 3.1 11 7.5z"/>
           </svg>
         </button>
+        <button
+          type="button"
+          class="proto-req-toggle"
+          id="proto-req-toggle"
+          aria-pressed="false"
+          title="隐藏注释角标"
+          aria-label="隐藏注释角标"
+        >注</button>
       </div>
 
       <div class="proto-diff-entry">
@@ -159,7 +171,7 @@
           <div class="pc-home pc-shot pc-shot--resources" id="pc-teacher-my-resources" hidden>
             <img
               class="pc-home__img"
-              src="./assets/pc-teacher-my-resources.png?v=res1"
+              src="./assets/pc-teacher-my-resources.png?v=res-count4"
               alt="我的资源"
             />
             <button
@@ -182,13 +194,17 @@
               alt="资源使用"
             />
             <div class="res-usage-hotspot" title="资料袋" aria-label="资料袋"></div>
+            <span class="req-pin req-pin--share"><span data-req-anchor="myres.share"></span></span>
+            <span class="req-pin req-pin--xb"><span data-req-anchor="myres.share-xb"></span></span>
+            <span class="req-pin req-pin--tag"><span data-req-anchor="myres.share-tag"></span></span>
             <div class="res-usage-panel">
               <button type="button" class="res-usage-use" data-action="open-res-use" aria-label="使用"></button>
             </div>
             <div class="res-share-tags" id="res-share-tags" hidden>
+              <span class="res-share-tag" data-share-tag="xiaoben" hidden>校本课已分享</span>
               <span class="res-share-tag" data-share-tag="school" hidden>校本资源库已分享</span>
               <span class="res-share-tag" data-share-tag="leke" hidden>乐课已分享</span>
-              <span class="res-share-tag" data-share-tag="xiaoben" hidden>校本课已分享</span>
+              <span class="res-share-tag" data-share-tag="region" hidden>区域资源库已分享</span>
             </div>
             <div class="res-more">
               <button type="button" class="res-more__btn" aria-haspopup="menu" aria-expanded="false">
@@ -197,8 +213,26 @@
               </button>
               <div class="res-more__menu" role="menu">
                 <button type="button" class="res-more__item" role="menuitem">设置属性</button>
-                <button type="button" class="res-more__item" role="menuitem">删除</button>
-                <button type="button" class="res-more__item" role="menuitem" data-action="open-res-share">分享</button>
+                <button type="button" class="res-more__item" role="menuitem" data-action="open-res-del">删除</button>
+                <button type="button" class="res-more__item" role="menuitem" data-action="open-res-share">管理分享</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="xb-modal res-del-modal" id="res-del-modal" hidden>
+            <div class="xb-modal__mask" data-close-res-del></div>
+            <div class="res-del-dialog" role="dialog" aria-modal="true" aria-labelledby="res-del-title">
+              <div class="res-del-dialog__head">
+                <h2 id="res-del-title">删除资源</h2>
+                <button type="button" class="res-del-dialog__close" data-close-res-del aria-label="关闭">×</button>
+              </div>
+              <div class="res-del-dialog__body">
+                <p class="res-del-dialog__ask">您确定要删除资源吗?</p>
+                <p class="res-del-dialog__warn" id="res-del-warn">删除后不可恢复</p>
+                <div class="res-del-dialog__actions">
+                  <button type="button" class="res-del-dialog__cancel" data-close-res-del>取消</button>
+                  <button type="button" class="res-del-dialog__ok" id="res-del-ok">删除</button>
+                </div>
               </div>
             </div>
           </div>
@@ -209,11 +243,6 @@
               <div class="xb-modal__head">
                 <h2 id="res-share-title">课件分享</h2>
                 <div class="res-share-head-side">
-                  <div class="res-share-schemes" id="res-share-schemes" role="group" aria-label="分享方案">
-                    <button type="button" class="res-share-schemes__btn is-active" data-file-scheme="a">方案A</button>
-                    <button type="button" class="res-share-schemes__btn" data-file-scheme="b">方案B</button>
-                    <button type="button" class="res-share-schemes__btn" data-file-scheme="c">方案C</button>
-                  </div>
                   <button type="button" class="xb-modal__close" data-close-share aria-label="关闭">×</button>
                 </div>
               </div>
@@ -229,10 +258,11 @@
                   <div id="res-share-library">
                     <div class="res-share-row">
                       <span class="res-share-label"><i class="xb-required">*</i>分享至：</span>
-                      <div class="res-share-checks">
-                        <label><input type="checkbox" name="share-to" value="school" /> 校本资源库</label>
-                        <label><input type="checkbox" name="share-to" value="leke" /> 乐课资源库</label>
-                        <label class="res-share-check--xiaoben"><input type="checkbox" name="share-to" value="xiaoben" /> 校本课</label>
+                      <div class="res-share-checks" data-upload-purpose>
+                        <label class="res-share-check--xiaoben" data-req-anchor="myres.share-single"><input type="checkbox" name="share-to" value="xiaoben" /> 分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></label>
+                        <label><input type="checkbox" name="share-to" value="school" /> 分享至校本资源库</label>
+                        <label><input type="checkbox" name="share-to" value="leke" /> 分享至乐课资源库</label>
+                        <label><input type="checkbox" name="share-to" value="region" /> 分享至区域资源库</label>
                       </div>
                     </div>
                     <div id="res-share-library-fields" hidden>
@@ -284,46 +314,245 @@
                     <div class="res-share-row" data-share-to-row>
                       <span class="res-share-label"><i class="xb-required">*</i>分享至：</span>
                       <div class="res-share-radios">
-                        <label><input type="radio" name="xb-share-to" value="default" checked /> 默认课包</label>
+                        <label><input type="radio" name="xb-share-to" value="default" checked /> 默认资源包</label>
                         <span class="res-share-help">
-                          <button type="button" class="res-share-help__btn" aria-label="默认课包说明">?</button>
-                          <span class="res-share-help__tip" role="tooltip">以教师个人名字命名的课包为默认课包，不可删除和编辑，学生可通过教师名称选择课包资源进行学习</span>
+                          <button type="button" class="res-share-help__btn" aria-label="默认资源包说明">?</button>
+                          <span class="res-share-help__tip" role="tooltip">以教师个人名字命名的资源包为默认资源包，不可删除和编辑，学生可通过教师名称选择资源包进行学习</span>
                         </span>
-                        <label><input type="radio" name="xb-share-to" value="pick" /> 指定课包</label>
+                        <label><input type="radio" name="xb-share-to" value="pick" /> 指定资源包</label>
                         <span class="res-share-new-pack-group" id="res-share-new-pack-group" hidden>
-                          <button type="button" class="res-share-new-pack" id="res-share-new-pack">新建课包</button>
+                          <button type="button" class="res-share-new-pack" id="res-share-new-pack">新建资源包</button>
                           <span class="res-share-help res-share-help--pack">
-                            <button type="button" class="res-share-help__btn" aria-label="新建课包说明">?</button>
-                            <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建课包里面的资源（若需要调整可学习资源的学生名单，可前往【校本课】修改）</span>
+                            <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
+                            <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
                           </span>
                         </span>
                       </div>
                     </div>
                     <div class="res-share-row res-share-row--tree" id="res-share-tree-wrap" hidden>
                       <span class="res-share-label" id="res-share-tree-label"><i class="xb-required">*</i><span data-share-tree-label>存放位置</span>：</span>
-                      <div class="res-share-tree" id="res-share-tree" role="tree" aria-label="课包目录"></div>
+                      <div class="res-share-place-body">
+                        <div class="res-share-mode" id="res-share-mode-row" hidden>
+                          <select class="xb-select res-share-control" id="res-share-mode" aria-label="校本课分享方式">
+                            <option value="learner" selected>按学习对象分享</option>
+                            <option value="pack">按资源包分享</option>
+                          </select>
+                        </div>
+                        <div class="res-share-pack-slot" id="res-share-pack-slot" hidden></div>
+                        <div class="res-share-learner-panel" id="res-share-learner-panel" hidden>
+                          <div class="res-share-learner-panel__summary">
+                            <p class="res-share-learner-panel__hint">选择可学习该资源的学生</p>
+                            <p class="res-share-learner-panel__count" id="res-share-learner-count">已选 0 名学生</p>
+                          </div>
+                          <div class="res-share-learner-list res-learner-cards" id="res-share-learner-list">
+                          <div class="res-learner-node">
+                            <div class="res-learner-node__row">
+                              <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起七年级（1）班">▾</button>
+                              <label><input type="checkbox" /> 七年级（1）班</label>
+                            </div>
+                            <div class="res-learner-node__kids">
+                              <div class="res-learner-node">
+                                <div class="res-learner-node__row">
+                                  <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起A组">▾</button>
+                                  <label><input type="checkbox" /> A组</label>
+                                </div>
+                                <div class="res-learner-node__kids">
+                                  <label><input type="checkbox" /> 陈子涵</label>
+                                  <label><input type="checkbox" /> 林晓雨</label>
+                                  <label><input type="checkbox" /> 王浩然</label>
+                                  <label><input type="checkbox" /> 张一诺</label>
+                                </div>
+                              </div>
+                              <div class="res-learner-node">
+                                <div class="res-learner-node__row">
+                                  <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起B组">▾</button>
+                                  <label><input type="checkbox" /> B组</label>
+                                </div>
+                                <div class="res-learner-node__kids">
+                                  <label><input type="checkbox" /> 李思远</label>
+                                  <label><input type="checkbox" /> 赵欣怡</label>
+                                  <label><input type="checkbox" /> 周子轩</label>
+                                  <label><input type="checkbox" /> 吴雨桐</label>
+                                </div>
+                              </div>
+                              <div class="res-learner-node">
+                                <div class="res-learner-node__row">
+                                  <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起C组">▾</button>
+                                  <label><input type="checkbox" /> C组</label>
+                                </div>
+                                <div class="res-learner-node__kids">
+                                  <label><input type="checkbox" /> 郑浩宇</label>
+                                  <label><input type="checkbox" /> 孙可欣</label>
+                                  <label><input type="checkbox" /> 马俊杰</label>
+                                  <label><input type="checkbox" /> 黄诗涵</label>
+                                </div>
+                              </div>
+                              <label><input type="checkbox" /> 徐明哲</label>
+                              <label><input type="checkbox" /> 何嘉怡</label>
+                              <label><input type="checkbox" /> 高宇轩</label>
+                            </div>
+                          </div>
+                          <div class="res-learner-node">
+                            <div class="res-learner-node__row">
+                              <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起七年级（2）班">▾</button>
+                              <label><input type="checkbox" /> 七年级（2）班</label>
+                            </div>
+                            <div class="res-learner-node__kids">
+                              <div class="res-learner-node">
+                                <div class="res-learner-node__row">
+                                  <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起A组">▾</button>
+                                  <label><input type="checkbox" /> A组</label>
+                                </div>
+                                <div class="res-learner-node__kids">
+                                  <label><input type="checkbox" /> 刘子墨</label>
+                                  <label><input type="checkbox" /> 杨欣妍</label>
+                                  <label><input type="checkbox" /> 陈志远</label>
+                                  <label><input type="checkbox" /> 王语桐</label>
+                                </div>
+                              </div>
+                              <div class="res-learner-node">
+                                <div class="res-learner-node__row">
+                                  <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起B组">▾</button>
+                                  <label><input type="checkbox" /> B组</label>
+                                </div>
+                                <div class="res-learner-node__kids">
+                                  <label><input type="checkbox" /> 张博文</label>
+                                  <label><input type="checkbox" /> 李婉清</label>
+                                  <label><input type="checkbox" /> 赵天佑</label>
+                                  <label><input type="checkbox" /> 周思琪</label>
+                                </div>
+                              </div>
+                              <div class="res-learner-node">
+                                <div class="res-learner-node__row">
+                                  <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起C组">▾</button>
+                                  <label><input type="checkbox" /> C组</label>
+                                </div>
+                                <div class="res-learner-node__kids">
+                                  <label><input type="checkbox" /> 吴俊豪</label>
+                                  <label><input type="checkbox" /> 郑雨欣</label>
+                                  <label><input type="checkbox" /> 孙嘉树</label>
+                                  <label><input type="checkbox" /> 马欣悦</label>
+                                </div>
+                              </div>
+                              <label><input type="checkbox" /> 黄子睿</label>
+                              <label><input type="checkbox" /> 许诗琪</label>
+                              <label><input type="checkbox" /> 何方舟</label>
+                            </div>
+                          </div>
+                          <div class="res-learner-node">
+                            <div class="res-learner-node__row">
+                              <button type="button" class="res-learner-node__toggle" aria-expanded="true" aria-label="收起七年级（3）班">▾</button>
+                              <label><input type="checkbox" /> 七年级（3）班</label>
+                            </div>
+                            <div class="res-learner-node__kids">
+                              <label><input type="checkbox" /> 林知夏</label>
+                              <label><input type="checkbox" /> 陈景行</label>
+                              <label><input type="checkbox" /> 王清禾</label>
+                              <label><input type="checkbox" /> 张晚宁</label>
+                              <label><input type="checkbox" /> 李沐阳</label>
+                              <label><input type="checkbox" /> 赵宜宁</label>
+                              <label><input type="checkbox" /> 周衡</label>
+                              <label><input type="checkbox" /> 吴念安</label>
+                              <label><input type="checkbox" /> 郑予安</label>
+                              <label><input type="checkbox" /> 孙星野</label>
+                              <label><input type="checkbox" /> 马清妍</label>
+                              <label><input type="checkbox" /> 黄景深</label>
+                              <label><input type="checkbox" /> 徐安然</label>
+                              <label><input type="checkbox" /> 何清越</label>
+                              <label><input type="checkbox" /> 高予白</label>
+                            </div>
+                          </div>
+                          </div>
+                        </div>
+                        <div class="res-share-tree" id="res-share-tree" role="tree" aria-label="资源包目录"></div>
+                      </div>
+                    </div>
+                    <div id="res-share-xb-upload" hidden>
+                      <div class="res-upload-xb" data-upload-share-xiaoben>
+                        <div class="res-upload-field res-upload-field--mode">
+                          <span class="res-upload-field__label"><i class="xb-required">*</i>分享方式：</span>
+                          <div class="res-upload-xb__body">
+                            <div class="res-upload-xb__mode-row">
+                              <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="分享方式">
+                                <label>
+                                  <input type="radio" name="share-xb-mode" value="learner" data-upload-share-mode checked />
+                                  按学习对象分享
+                                </label>
+                                <label>
+                                  <input type="radio" name="share-xb-mode" value="pack" data-upload-share-mode />
+                                  按资源包分享
+                                </label>
+                              </div>
+                              <div class="res-share-pack-slot" data-upload-share-pack-slot hidden>
+                                <span class="res-share-new-pack-group" data-upload-share-new-pack-group>
+                                  <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
+                                  <span class="res-share-help res-share-help--pack">
+                                    <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
+                                    <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="res-upload-field res-upload-field--top" data-upload-share-learner-panel>
+                          <span class="res-upload-field__label"><i class="xb-required">*</i>分享对象：</span>
+                          <div class="res-upload-xb__body">
+                            <div class="res-share-learner-list res-learner-cards" data-upload-share-learner-list></div>
+                            <p class="res-share-learner-panel__count res-upload-xb__total" data-upload-share-learner-count hidden>已选 0 名学生</p>
+                          </div>
+                        </div>
+                        <div class="res-upload-xb__place-block" data-upload-share-place hidden>
+                          <div class="res-upload-field res-upload-field--top">
+                            <span class="res-upload-field__label" data-upload-share-place-head><i class="xb-required">*</i>存放位置：</span>
+                            <div class="res-upload-xb__body">
+                              <div class="res-share-tree" data-upload-share-tree role="tree" aria-label="存放位置" hidden></div>
+                            </div>
+                          </div>
+                          <div class="res-upload-xb__place-tools" data-upload-share-place-tools>
+                            <button type="button" class="res-share-new-pack" data-upload-share-new-place-pack>新建目录</button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </form>
               </div>
               <div class="xb-modal__foot xb-modal__foot--center">
                 <button type="button" class="xb-btn xb-btn--cancel" data-close-share>取消</button>
-                <button type="button" class="xb-btn xb-btn--primary" id="res-share-ok">确定</button>
+                <button type="button" class="xb-btn xb-btn--primary" id="res-share-ok" data-req-anchor="myres.share-ok">确定</button>
               </div>
               <div class="res-share-float-menu" id="res-share-float-menu" hidden>
                 <button type="button" data-share-add-dir>添加目录</button>
                 <button type="button" data-share-edit-dir>编辑目录</button>
                 <button type="button" data-share-del-dir>删除目录</button>
-                <button type="button" data-share-learners hidden>学习名单</button>
+                <button type="button" data-share-learners data-req-anchor="myres.learners" hidden>学生名单</button>
               </div>
               <div class="res-share-confirm" id="res-share-confirm" hidden>
                 <div class="res-share-confirm__mask" data-share-confirm-cancel></div>
                 <div class="res-share-confirm__box" role="alertdialog" aria-modal="true" aria-labelledby="res-share-confirm-title">
-                  <p class="res-share-confirm__title" id="res-share-confirm-title">确认删除目录吗？</p>
-                  <p class="res-share-confirm__desc">删除目录，将同步删除目录下的资源，学生将不可查看</p>
+                  <p class="res-share-confirm__title" id="res-share-confirm-title">确认删除当前目录吗？</p>
+                  <p class="res-share-confirm__desc">删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）</p>
                   <div class="res-share-confirm__actions">
                     <button type="button" class="xb-btn xb-btn--cancel" data-share-confirm-cancel>取消</button>
                     <button type="button" class="xb-btn xb-btn--primary" id="res-share-confirm-ok">确认</button>
+                  </div>
+                </div>
+              </div>
+              <div class="res-share-float-menu" data-upload-share-menu hidden>
+                <button type="button" data-share-add-dir>新建目录</button>
+                <button type="button" data-share-edit-dir>重命名</button>
+                <button type="button" data-share-del-dir>删除目录</button>
+                <button type="button" data-share-learners hidden>学生名单</button>
+              </div>
+              <div class="res-share-confirm" data-upload-share-confirm hidden>
+                <div class="res-share-confirm__mask" data-upload-share-confirm-cancel></div>
+                <div class="res-share-confirm__box" role="alertdialog" aria-modal="true">
+                  <p class="res-share-confirm__title">确认删除当前目录吗？</p>
+                  <p class="res-share-confirm__desc">删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）</p>
+                  <div class="res-share-confirm__actions">
+                    <button type="button" class="xb-btn xb-btn--cancel" data-upload-share-confirm-cancel>取消</button>
+                    <button type="button" class="xb-btn xb-btn--primary" data-upload-share-confirm-ok>确认</button>
                   </div>
                 </div>
               </div>
@@ -369,7 +598,7 @@
                           <path d="M8 28h48v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V28z" fill="#3ec4b8" />
                         </svg>
                       </span>
-                      <span class="res-use-card__name">分享至校本课</span>
+                      <span class="res-use-card__name">分享至校本课<span class="res-share-help res-share-help--card"><span class="res-share-help__btn" aria-hidden="true">?</span><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></span>
                     </button>
                   </div>
                 </div>
@@ -381,60 +610,82 @@
             <div class="xb-modal__mask" data-close-xb-share></div>
             <div class="xb-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="res-xb-title">
               <div class="xb-modal__head">
-                <h2 id="res-xb-title">课件分享</h2>
+                <h2 id="res-xb-title" data-req-anchor="myres.share-multi">课件分享</h2>
                 <div class="res-share-head-side">
-                  <div class="res-share-schemes" role="group" aria-label="分享方案">
-                    <button type="button" class="res-share-schemes__btn is-active" data-xb-scheme="a">方案A</button>
-                    <button type="button" class="res-share-schemes__btn" data-xb-scheme="b">方案B</button>
-                  </div>
                   <button type="button" class="xb-modal__close" data-close-xb-share aria-label="关闭">×</button>
                 </div>
               </div>
               <div class="xb-modal__body">
                 <form class="res-share-form" data-xb-form>
-                  <div class="res-share-pack-bar" data-share-pack-bar hidden></div>
-                  <div class="res-share-row" data-share-to-row>
-                    <span class="res-share-label"><i class="xb-required">*</i>分享至：</span>
-                    <div class="res-share-radios">
-                      <label><input type="radio" name="xb-pack-to" value="default" checked /> 默认课包</label>
-                      <span class="res-share-help">
-                        <button type="button" class="res-share-help__btn" aria-label="默认课包说明">?</button>
-                          <span class="res-share-help__tip" role="tooltip">以教师个人名字命名的课包为默认课包，不可删除和编辑，学生可通过教师名称选择课包资源进行学习</span>
-                      </span>
-                      <label><input type="radio" name="xb-pack-to" value="pick" /> 指定课包</label>
-                      <span class="res-share-new-pack-group" data-xb-new-pack-group hidden>
-                        <button type="button" class="res-share-new-pack" data-xb-new-pack>新建课包</button>
-                        <span class="res-share-help res-share-help--pack">
-                          <button type="button" class="res-share-help__btn" aria-label="新建课包说明">?</button>
-                          <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建课包里面的资源（若需要调整可学习资源的学生名单，可前往【校本课】修改）</span>
-                        </span>
-                      </span>
-                    </div>
+                  <div data-upload-purpose hidden>
+                    <input type="checkbox" name="share-to" value="xiaoben" checked />
                   </div>
-                  <div class="res-share-row res-share-row--tree" data-xb-tree-wrap hidden>
-                    <span class="res-share-label"><i class="xb-required">*</i>存放位置：</span>
-                    <div class="res-share-tree" data-xb-tree role="tree" aria-label="课包目录"></div>
+                  <div class="res-upload-xb" data-upload-share-xiaoben>
+                    <div class="res-upload-field res-upload-field--mode">
+                      <span class="res-upload-field__label"><i class="xb-required">*</i>分享方式：</span>
+                      <div class="res-upload-xb__body">
+                        <div class="res-upload-xb__mode-row">
+                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="分享方式">
+                            <label>
+                              <input type="radio" name="xb-batch-share-mode" value="learner" data-upload-share-mode checked />
+                              按学习对象分享
+                            </label>
+                            <label>
+                              <input type="radio" name="xb-batch-share-mode" value="pack" data-upload-share-mode />
+                              按资源包分享
+                            </label>
+                          </div>
+                          <div class="res-share-pack-slot" data-upload-share-pack-slot hidden>
+                            <span class="res-share-new-pack-group" data-upload-share-new-pack-group>
+                              <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
+                              <span class="res-share-help res-share-help--pack">
+                                <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
+                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="res-upload-field res-upload-field--top" data-upload-share-learner-panel>
+                      <span class="res-upload-field__label"><i class="xb-required">*</i>分享对象：</span>
+                      <div class="res-upload-xb__body">
+                        <div class="res-share-learner-list res-learner-cards" data-upload-share-learner-list></div>
+                        <p class="res-share-learner-panel__count res-upload-xb__total" data-upload-share-learner-count hidden>已选 0 名学生</p>
+                      </div>
+                    </div>
+                    <div class="res-upload-xb__place-block" data-upload-share-place hidden>
+                      <div class="res-upload-field res-upload-field--top">
+                        <span class="res-upload-field__label" data-upload-share-place-head><i class="xb-required">*</i>存放位置：</span>
+                        <div class="res-upload-xb__body">
+                          <div class="res-share-tree" data-upload-share-tree role="tree" aria-label="存放位置" hidden></div>
+                        </div>
+                      </div>
+                      <div class="res-upload-xb__place-tools" data-upload-share-place-tools>
+                        <button type="button" class="res-share-new-pack" data-upload-share-new-place-pack>新建目录</button>
+                      </div>
+                    </div>
                   </div>
                 </form>
               </div>
               <div class="xb-modal__foot xb-modal__foot--center">
                 <button type="button" class="xb-btn xb-btn--cancel" data-close-xb-share>取消</button>
-                <button type="button" class="xb-btn xb-btn--primary" data-xb-ok>确定</button>
+                <button type="button" class="xb-btn xb-btn--primary" data-xb-ok data-req-anchor="myres.share-ok">确定</button>
               </div>
-              <div class="res-share-float-menu" data-xb-menu hidden>
-                <button type="button" data-share-add-dir>添加目录</button>
-                <button type="button" data-share-edit-dir>编辑目录</button>
+              <div class="res-share-float-menu" data-upload-share-menu hidden>
+                <button type="button" data-share-add-dir>新建目录</button>
+                <button type="button" data-share-edit-dir>重命名</button>
                 <button type="button" data-share-del-dir>删除目录</button>
-                <button type="button" data-share-learners hidden>学习名单</button>
+                <button type="button" data-share-learners hidden>学生名单</button>
               </div>
-              <div class="res-share-confirm" data-xb-confirm hidden>
-                <div class="res-share-confirm__mask" data-xb-confirm-cancel></div>
-                <div class="res-share-confirm__box" role="alertdialog" aria-modal="true" aria-labelledby="res-xb-confirm-title">
-                  <p class="res-share-confirm__title" id="res-xb-confirm-title">确认删除目录吗？</p>
-                  <p class="res-share-confirm__desc">删除目录，将同步删除目录下的资源，学生将不可查看</p>
+              <div class="res-share-confirm" data-upload-share-confirm hidden>
+                <div class="res-share-confirm__mask" data-upload-share-confirm-cancel></div>
+                <div class="res-share-confirm__box" role="alertdialog" aria-modal="true">
+                  <p class="res-share-confirm__title">确认删除当前目录吗？</p>
+                  <p class="res-share-confirm__desc">删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）</p>
                   <div class="res-share-confirm__actions">
-                    <button type="button" class="xb-btn xb-btn--cancel" data-xb-confirm-cancel>取消</button>
-                    <button type="button" class="xb-btn xb-btn--primary" data-xb-confirm-ok>确认</button>
+                    <button type="button" class="xb-btn xb-btn--cancel" data-upload-share-confirm-cancel>取消</button>
+                    <button type="button" class="xb-btn xb-btn--primary" data-upload-share-confirm-ok>确认</button>
                   </div>
                 </div>
               </div>
@@ -445,27 +696,19 @@
             <div class="xb-modal__mask" data-close-pack-learners></div>
             <div class="xb-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="res-pack-learners-title">
               <div class="xb-modal__head">
-                <h2 id="res-pack-learners-title">学习名单</h2>
+                <h2 id="res-pack-learners-title">学生名单</h2>
                 <button type="button" class="xb-modal__close" data-close-pack-learners aria-label="关闭">×</button>
               </div>
               <div class="xb-modal__body">
-                <p class="res-pack-learners__pack">课包：<strong id="res-pack-learners-name">—</strong></p>
-                <p class="res-pack-learners__hint">以下学生可学习该课包中的资源。若需要调整名单，可前往【校本课】修改。</p>
-                <div class="res-pack-learners__table-wrap">
-                  <table class="res-pack-learners__table">
-                    <thead>
-                      <tr>
-                        <th>班级</th>
-                        <th>姓名</th>
-                        <th>性别</th>
-                        <th>乐号</th>
-                        <th>添加时间</th>
-                      </tr>
-                    </thead>
-                    <tbody id="res-pack-learners-body"></tbody>
-                  </table>
+                <div class="res-pack-learners__summary">
+                  <p class="res-pack-learners__pack">资源包<strong id="res-pack-learners-name">—</strong></p>
+                  <p class="res-pack-learners__count" id="res-pack-learners-count"></p>
                 </div>
-                <p class="res-pack-learners__count" id="res-pack-learners-count"></p>
+                <div class="res-share-learner-list res-pack-learners__tree res-learner-cards" id="res-pack-learners-tree"></div>
+              </div>
+              <div class="xb-modal__foot xb-modal__foot--center">
+                <button type="button" class="xb-btn xb-btn--cancel" data-close-pack-learners>取消</button>
+                <button type="button" class="xb-btn xb-btn--primary" id="res-pack-learners-ok">确定</button>
               </div>
             </div>
           </div>
@@ -491,6 +734,369 @@
               title="关闭"
               aria-label="关闭添加资源"
             ></button>
+            <button
+              type="button"
+              class="pc-home-hotspot pc-home-hotspot--upload-cw"
+              data-action="open-upload-cw"
+              title="课件"
+              aria-label="上传课件"
+            ></button>
+            <button
+              type="button"
+              class="pc-home-hotspot pc-home-hotspot--upload-video"
+              data-action="open-upload-video"
+              title="微课"
+              aria-label="上传微课"
+            ></button>
+          </div>
+
+          <!-- 上传课件 -->
+          <div class="xb-modal res-upload-modal" id="res-upload-cw-modal" hidden>
+            <div class="xb-modal__mask" data-close-upload-cw></div>
+            <div class="xb-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="res-upload-cw-title">
+              <div class="xb-modal__head">
+                <h2 id="res-upload-cw-title">上传课件</h2>
+                <button type="button" class="xb-modal__close" data-close-upload-cw aria-label="关闭">×</button>
+              </div>
+              <div class="xb-modal__body">
+                <form class="res-upload-form" id="res-upload-cw-form" data-upload-form="cw">
+                  <section class="res-upload-block">
+                    <button type="button" class="res-upload-file-btn">
+                      <span class="res-upload-file-btn__icon" aria-hidden="true">⬆</span>
+                      上传课件
+                    </button>
+                    <div class="res-upload-picked" hidden>
+                      <span class="res-upload-picked__mark" aria-hidden="true">DOC</span>
+                      <span class="res-upload-picked__name">8.17幂函数的单调性知识卡片(1)</span>
+                    </div>
+                    <ol class="res-upload-tips">
+                      <li>建议课前2小时上传，以保证课件中的动画效果在平板上正常显示。</li>
+                      <li>支持文档格式：ppt/pptx,doc/docx,xls/xlsx,pdf,jpg,jpeg,png</li>
+                      <li>支持音视频格式：mp4,mp3,wma,aac,wav,flv,m4a,mov</li>
+                      <li>文件不得大于200M</li>
+                    </ol>
+                  </section>
+
+                  <section class="res-upload-block" data-upload-purpose>
+                    <h3 class="res-upload-block__title">设置资源用途</h3>
+                    <div class="res-share-checks res-upload-purpose-checks">
+                      <label class="is-locked">
+                        <input type="checkbox" name="upload-share-to" value="personal" checked disabled />
+                        保存至个人资源库
+                      </label>
+                      <label><input type="checkbox" name="upload-share-to" value="xiaoben" /> 分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></label>
+                      <label><input type="checkbox" name="upload-share-to" value="school" /> 分享至校本资源库</label>
+                      <label><input type="checkbox" name="upload-share-to" value="leke" /> 分享至乐课资源库</label>
+                      <label><input type="checkbox" name="upload-share-to" value="region" /> 分享至区域资源库</label>
+                    </div>
+                  </section>
+
+                  <section class="res-upload-block" data-upload-attrs data-upload-kind="cw">
+                    <h3 class="res-upload-block__title">设置属性</h3>
+                    <div class="res-upload-attrs-stack" data-upload-attrs-stack>
+                      <div class="res-upload-field" data-upload-attr="subject" data-upload-always-required>
+                        <span class="res-upload-field__label"><i class="xb-required">*</i>学段学科：</span>
+                        <button type="button" class="res-upload-field__control">初中 / 数学</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="usage" data-upload-lib-required>
+                        <span class="res-upload-field__label">用途：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择用途</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="chapter" data-upload-lib-required>
+                        <span class="res-upload-field__label">教材章节：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="year" data-upload-lib-required>
+                        <span class="res-upload-field__label">年份：</span>
+                        <button type="button" class="res-upload-field__control">2026</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="area" data-upload-lib-required>
+                        <span class="res-upload-field__label">地区：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择地区</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="group-personal">
+                        <span class="res-upload-field__label">个人分组：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择个人分组</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="group-school" hidden>
+                        <span class="res-upload-field__label">校本分组：</span>
+                        <div class="res-share-drop" data-upload-share-group-drop="school">
+                          <button type="button" class="res-share-drop__btn is-placeholder" aria-haspopup="listbox" aria-expanded="false">
+                            <span>请选择校本分组</span>
+                          </button>
+                          <div class="res-share-drop__panel" hidden role="listbox">
+                            <p class="res-share-drop__empty">暂无校本分组</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="group-region" hidden>
+                        <span class="res-upload-field__label">区域分组：</span>
+                        <div class="res-share-drop" data-upload-share-group-drop="region">
+                          <button type="button" class="res-share-drop__btn is-placeholder" aria-haspopup="listbox" aria-expanded="false">
+                            <span>请选择区域分组</span>
+                          </button>
+                          <div class="res-share-drop__panel" hidden role="listbox">
+                            <p class="res-share-drop__empty">暂无区域分组</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="res-upload-block" data-upload-share-xiaoben hidden>
+                    <div class="res-upload-xb">
+                      <div class="res-upload-xb__head">
+                        <h3 class="res-upload-block__title">分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></h3>
+                        <div class="res-upload-xb__mode-row">
+                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="校本课分享方式">
+                            <label>
+                              <input type="radio" name="upload-share-mode-cw" value="learner" data-upload-share-mode checked />
+                              按学习对象分享
+                            </label>
+                            <label>
+                              <input type="radio" name="upload-share-mode-cw" value="pack" data-upload-share-mode />
+                              按资源包分享
+                            </label>
+                          </div>
+                          <div class="res-share-pack-slot" data-upload-share-pack-slot hidden>
+                            <span class="res-share-new-pack-group" data-upload-share-new-pack-group>
+                              <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
+                              <span class="res-share-help res-share-help--pack">
+                                <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
+                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="res-upload-field res-upload-field--top" data-upload-share-learner-panel>
+                        <span class="res-upload-field__label"><i class="xb-required">*</i>分享对象：</span>
+                        <div class="res-upload-xb__body">
+                          <div class="res-share-learner-list res-learner-cards" data-upload-share-learner-list></div>
+                          <p class="res-share-learner-panel__count res-upload-xb__total" data-upload-share-learner-count hidden>已选 0 名学生</p>
+                        </div>
+                      </div>
+
+                      <div class="res-upload-xb__place-block" data-upload-share-place hidden>
+                        <div class="res-upload-field res-upload-field--top">
+                          <span class="res-upload-field__label" data-upload-share-place-head><i class="xb-required">*</i>存放位置：</span>
+                          <div class="res-upload-xb__body">
+                            <div class="res-share-tree" data-upload-share-tree role="tree" aria-label="存放位置" hidden></div>
+                          </div>
+                        </div>
+                        <div class="res-upload-xb__place-tools" data-upload-share-place-tools>
+                          <button type="button" class="res-share-new-pack" data-upload-share-new-place-pack>新建目录</button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </form>
+              </div>
+              <div class="xb-modal__foot xb-modal__foot--center">
+                <button type="button" class="xb-btn xb-btn--cancel" data-close-upload-cw>取消</button>
+                <button type="button" class="xb-btn xb-btn--primary" data-upload-ok="cw">确定</button>
+              </div>
+              <div class="res-share-float-menu" data-upload-share-menu hidden>
+                <button type="button" data-share-add-dir>新建目录</button>
+                <button type="button" data-share-edit-dir>重命名</button>
+                <button type="button" data-share-del-dir>删除资源包</button>
+                <button type="button" data-share-learners hidden>学生名单</button>
+              </div>
+              <div class="res-share-confirm" data-upload-share-confirm hidden>
+                <div class="res-share-confirm__mask" data-upload-share-confirm-cancel></div>
+                <div class="res-share-confirm__box" role="alertdialog" aria-modal="true" aria-labelledby="res-upload-cw-confirm-title">
+                  <p class="res-share-confirm__title" id="res-upload-cw-confirm-title">确认删除当前目录吗？</p>
+                  <p class="res-share-confirm__desc">删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）</p>
+                  <div class="res-share-confirm__actions">
+                    <button type="button" class="xb-btn xb-btn--cancel" data-upload-share-confirm-cancel>取消</button>
+                    <button type="button" class="xb-btn xb-btn--primary" data-upload-share-confirm-ok>确认</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 上传微课 -->
+          <div class="xb-modal res-upload-modal" id="res-upload-video-modal" hidden>
+            <div class="xb-modal__mask" data-close-upload-video></div>
+            <div class="xb-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="res-upload-video-title">
+              <div class="xb-modal__head">
+                <h2 id="res-upload-video-title">上传微课</h2>
+                <button type="button" class="xb-modal__close" data-close-upload-video aria-label="关闭">×</button>
+              </div>
+              <div class="xb-modal__body">
+                <form class="res-upload-form" id="res-upload-video-form" data-upload-form="video">
+                  <section class="res-upload-block">
+                    <div class="res-upload-field res-upload-field--top">
+                      <span class="res-upload-field__label"><i class="xb-required">*</i>上传文件：</span>
+                      <div class="res-upload-file-col">
+                        <button type="button" class="res-upload-file-btn">
+                          <span class="res-upload-file-btn__icon" aria-hidden="true">⬆</span>
+                          上传微课
+                        </button>
+                        <p class="res-upload-tips res-upload-tips--plain">支持格式：avi,aac,mp4,rmvb,wmv,wma,wav,flv，大小不超过500M，数量不超过1个</p>
+                      </div>
+                    </div>
+                    <div class="res-upload-field">
+                      <span class="res-upload-field__label">内容来源：</span>
+                      <div class="res-upload-radios">
+                        <label><input type="radio" name="upload-video-source" value="original" checked /> 原创</label>
+                        <label><input type="radio" name="upload-video-source" value="reprint" /> 转载</label>
+                      </div>
+                    </div>
+                    <div class="res-upload-field">
+                      <span class="res-upload-field__label">描述：</span>
+                      <input class="xb-input res-upload-field__control" type="text" maxlength="200" placeholder="请输入文字描述，最多200个字" aria-label="描述" />
+                    </div>
+                  </section>
+
+                  <section class="res-upload-block" data-upload-purpose>
+                    <h3 class="res-upload-block__title">设置资源用途</h3>
+                    <div class="res-share-checks res-upload-purpose-checks">
+                      <label class="is-locked">
+                        <input type="checkbox" name="upload-share-to" value="personal" checked disabled />
+                        保存至个人资源库
+                      </label>
+                      <label><input type="checkbox" name="upload-share-to" value="xiaoben" /> 分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></label>
+                      <label><input type="checkbox" name="upload-share-to" value="school" /> 分享至校本资源库</label>
+                      <label><input type="checkbox" name="upload-share-to" value="leke" /> 分享至乐课资源库</label>
+                      <label><input type="checkbox" name="upload-share-to" value="region" /> 分享至区域资源库</label>
+                    </div>
+                  </section>
+
+                  <section class="res-upload-block" data-upload-attrs data-upload-kind="video">
+                    <h3 class="res-upload-block__title">设置属性</h3>
+                    <div class="res-upload-attrs-stack" data-upload-attrs-stack>
+                      <div class="res-upload-field" data-upload-attr="subject" data-upload-always-required>
+                        <span class="res-upload-field__label"><i class="xb-required">*</i>学段学科：</span>
+                        <button type="button" class="res-upload-field__control">小学 / 数学</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="type" data-upload-always-required>
+                        <span class="res-upload-field__label"><i class="xb-required">*</i>微课类型：</span>
+                        <button type="button" class="res-upload-field__control">同步微课</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="usage" data-upload-lib-required>
+                        <span class="res-upload-field__label">用途：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择用途</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="chapter" data-upload-lib-required>
+                        <span class="res-upload-field__label">教材章节：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="knowledge" data-upload-lib-required>
+                        <span class="res-upload-field__label">知识点：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择知识点</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="year" data-upload-lib-required>
+                        <span class="res-upload-field__label">年份：</span>
+                        <button type="button" class="res-upload-field__control">2026</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="area" data-upload-lib-required>
+                        <span class="res-upload-field__label">地区：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择地区</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="group-personal">
+                        <span class="res-upload-field__label">个人分组：</span>
+                        <button type="button" class="res-upload-field__control is-placeholder">请选择个人分组</button>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="group-school" hidden>
+                        <span class="res-upload-field__label">校本分组：</span>
+                        <div class="res-share-drop" data-upload-share-group-drop="school">
+                          <button type="button" class="res-share-drop__btn is-placeholder" aria-haspopup="listbox" aria-expanded="false">
+                            <span>请选择校本分组</span>
+                          </button>
+                          <div class="res-share-drop__panel" hidden role="listbox">
+                            <p class="res-share-drop__empty">暂无校本分组</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="res-upload-field" data-upload-attr="group-region" hidden>
+                        <span class="res-upload-field__label">区域分组：</span>
+                        <div class="res-share-drop" data-upload-share-group-drop="region">
+                          <button type="button" class="res-share-drop__btn is-placeholder" aria-haspopup="listbox" aria-expanded="false">
+                            <span>请选择区域分组</span>
+                          </button>
+                          <div class="res-share-drop__panel" hidden role="listbox">
+                            <p class="res-share-drop__empty">暂无区域分组</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="res-upload-block" data-upload-share-xiaoben hidden>
+                    <div class="res-upload-xb">
+                      <div class="res-upload-xb__head">
+                        <h3 class="res-upload-block__title">分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></h3>
+                        <div class="res-upload-xb__mode-row">
+                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="校本课分享方式">
+                            <label>
+                              <input type="radio" name="upload-share-mode-video" value="learner" data-upload-share-mode checked />
+                              按学习对象分享
+                            </label>
+                            <label>
+                              <input type="radio" name="upload-share-mode-video" value="pack" data-upload-share-mode />
+                              按资源包分享
+                            </label>
+                          </div>
+                          <div class="res-share-pack-slot" data-upload-share-pack-slot hidden>
+                            <span class="res-share-new-pack-group" data-upload-share-new-pack-group>
+                              <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
+                              <span class="res-share-help res-share-help--pack">
+                                <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
+                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="res-upload-field res-upload-field--top" data-upload-share-learner-panel>
+                        <span class="res-upload-field__label"><i class="xb-required">*</i>分享对象：</span>
+                        <div class="res-upload-xb__body">
+                          <div class="res-share-learner-list res-learner-cards" data-upload-share-learner-list></div>
+                          <p class="res-share-learner-panel__count res-upload-xb__total" data-upload-share-learner-count hidden>已选 0 名学生</p>
+                        </div>
+                      </div>
+
+                      <div class="res-upload-xb__place-block" data-upload-share-place hidden>
+                        <div class="res-upload-field res-upload-field--top">
+                          <span class="res-upload-field__label" data-upload-share-place-head><i class="xb-required">*</i>存放位置：</span>
+                          <div class="res-upload-xb__body">
+                            <div class="res-share-tree" data-upload-share-tree role="tree" aria-label="存放位置" hidden></div>
+                          </div>
+                        </div>
+                        <div class="res-upload-xb__place-tools" data-upload-share-place-tools>
+                          <button type="button" class="res-share-new-pack" data-upload-share-new-place-pack>新建目录</button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </form>
+              </div>
+              <div class="xb-modal__foot xb-modal__foot--center">
+                <button type="button" class="xb-btn xb-btn--cancel" data-close-upload-video>取消</button>
+                <button type="button" class="xb-btn xb-btn--primary" data-upload-ok="video">确定</button>
+              </div>
+              <div class="res-share-float-menu" data-upload-share-menu hidden>
+                <button type="button" data-share-add-dir>新建目录</button>
+                <button type="button" data-share-edit-dir>重命名</button>
+                <button type="button" data-share-del-dir>删除资源包</button>
+                <button type="button" data-share-learners hidden>学生名单</button>
+              </div>
+              <div class="res-share-confirm" data-upload-share-confirm hidden>
+                <div class="res-share-confirm__mask" data-upload-share-confirm-cancel></div>
+                <div class="res-share-confirm__box" role="alertdialog" aria-modal="true" aria-labelledby="res-upload-video-confirm-title">
+                  <p class="res-share-confirm__title" id="res-upload-video-confirm-title">确认删除当前目录吗？</p>
+                  <p class="res-share-confirm__desc">删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）</p>
+                  <div class="res-share-confirm__actions">
+                    <button type="button" class="xb-btn xb-btn--cancel" data-upload-share-confirm-cancel>取消</button>
+                    <button type="button" class="xb-btn xb-btn--primary" data-upload-share-confirm-ok>确认</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- 教务首页 -->
@@ -530,7 +1136,7 @@
             <div class="role-menu__muted">其他身份仅示意，本期不切换</div>
           </div>
 
-          <!-- 教师端：自习室/校本课 · 课程列表（改自点播库） -->
+          <!-- 教师端：自习室/校本课 · 资源列表（改自点播库） -->
           <div class="xb-page" id="pc-teacher-lib" aria-label="教师-自习室校本课">
             <header class="xb-header">
               <div class="xb-brand-wrap">
@@ -564,13 +1170,28 @@
 
             <div class="xb-body">
               <aside class="xb-side">
-                <div class="xb-side__group">教学</div>
-                <button type="button" class="xb-side__item" data-jw-nav="manage">资源包管理</button>
-                <button type="button" class="xb-side__item is-active" data-jw-nav="lib">资源库</button>
+                <button type="button" class="xb-side__item" data-jw-nav="place" id="tc-place-nav">蒋雯</button>
+                <button type="button" class="xb-side__item is-active" data-jw-nav="manage">资源包管理</button>
+                <button type="button" class="xb-side__item" data-jw-nav="lib">资源库</button>
               </aside>
               <div class="xb-main xb-main--with-side">
+                <div class="xb-card xb-card--auto xb-card--manage tc-place-card" data-jw-panel="place" hidden>
+                  <div class="tc-place-head">
+                    <h2 class="tc-place-title" id="tc-place-title">蒋雯</h2>
+                  </div>
+                  <div class="res-share-tree tc-place-tree" id="tc-place-tree"></div>
+                  <div class="tc-place-tools">
+                    <button type="button" class="res-share-new-pack" id="tc-place-new-dir">新建目录</button>
+                  </div>
+                  <div class="res-share-float-menu tc-place-menu" id="tc-place-menu" role="menu" hidden>
+                    <button type="button" role="menuitem" data-tc-place-add-res>添加资源</button>
+                    <button type="button" role="menuitem" data-tc-place-rename>重命名</button>
+                    <button type="button" role="menuitem" data-tc-place-del>删除目录</button>
+                    <button type="button" role="menuitem" data-tc-place-learners-item hidden>学习名单</button>
+                  </div>
+                </div>
                 <!-- 教师端资源包管理：复制自教务，后续可单独调整 -->
-<div class="xb-card xb-card--auto xb-card--manage" data-jw-panel="manage" hidden>
+<div class="xb-card xb-card--auto xb-card--manage" data-jw-panel="manage">
                   <div class="jw-manage-head">
                     <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-manage" title="查看此处改动说明">改</button>
                     <button type="button" class="xb-btn xb-btn--primary" id="tc-publish-btn">发布资源包</button>
@@ -696,10 +1317,10 @@
                     <span class="jw-publish-crumb__current">学习数据</span>
                   </nav>
                   <div class="jw-learn-data__title-row">
-                    <h1 class="jw-learn-data__title" id="tc-learn-data-title">课程-学习数据</h1>
+                    <h1 class="jw-learn-data__title" id="tc-learn-data-title">资源-学习数据</h1>
                     <button type="button" class="proto-diff-pin proto-diff-pin--inline" id="tc-diff-learn-pin" data-diff-pin="pc-jw-learn-data" title="查看此处改动说明">改</button>
                   </div>
-                  <div class="jw-learn-data__meta" id="tc-learn-data-meta" aria-label="课程辅助信息"></div>
+                  <div class="jw-learn-data__meta" id="tc-learn-data-meta" aria-label="资源辅助信息"></div>
 
                   <div class="jw-learn-data-tabs" role="tablist" aria-label="学习数据视图">
                     <button type="button" class="jw-learn-data-tab is-active" data-learn-data-tab="summary" role="tab" aria-selected="true">
@@ -722,10 +1343,10 @@
 
                     <div class="jw-learn-data-dim-bar">
                       <div class="jw-learn-data-dims" role="group" aria-label="查看维度">
-                        <button type="button" class="jw-learn-data-dim is-active" data-learn-data-dim="course">学校</button>
+                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="course" hidden>学校</button>
                         <button type="button" class="jw-learn-data-dim" data-learn-data-dim="grade" hidden>年级</button>
-                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="class">班级</button>
-                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>课程</button>
+                        <button type="button" class="jw-learn-data-dim is-active" data-learn-data-dim="class">班级</button>
+                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>资源</button>
                       </div>
                       <button type="button" class="xb-btn xb-btn--ghost jw-learn-data-export" id="tc-learn-data-export">
                         <span class="jw-learn-data-export__icon" aria-hidden="true">⇩</span>
@@ -805,8 +1426,8 @@
                             <th>已上架课时数</th>
                             <th>
                               <span class="jw-th-with-tip">
-                                总课程时长（分钟）
-                                <button type="button" class="jw-tip-btn" data-tip="total-duration" aria-label="总课程时长说明">?</button>
+                                总资源时长（分钟）
+                                <button type="button" class="jw-tip-btn" data-tip="total-duration" aria-label="总资源时长说明">?</button>
                               </span>
                             </th>
                             <th>
@@ -1135,7 +1756,7 @@
                   </div>
                 </div>
 
-                              <div class="xb-card" data-jw-panel="lib">
+                              <div class="xb-card" data-jw-panel="lib" hidden>
                 <!-- 无「点播库」标题；筛选与列表按点播库还原 -->
                 <div class="xb-filters">
                   <div class="xb-filter-row">
@@ -1171,8 +1792,8 @@
                   </div>
                   <div class="xb-filter-row">
                     <label class="xb-field">
-                      <span class="xb-field__label">课程名称:</span>
-                      <input class="xb-input" type="text" placeholder="请输入课程名称" />
+                      <span class="xb-field__label">资源名称:</span>
+                      <input class="xb-input" type="text" placeholder="请输入资源名称" />
                     </label>
                     <button type="button" class="xb-btn xb-btn--ghost">查询</button>
                   </div>
@@ -1202,7 +1823,7 @@
                           <input class="xb-check" type="checkbox" id="xb-check-all" aria-label="全选" />
                         </th>
                         <th class="col-subject">学科</th>
-                        <th class="col-info">课程信息</th>
+                        <th class="col-info">资源信息</th>
                         <th class="col-audit">审核意见</th>
                         <th class="col-time">创建时间</th>
                         <th class="col-time">更新时间</th>
@@ -1245,8 +1866,8 @@
                     <div class="jw-publish-step" data-pub-step="2">
                       <span class="jw-publish-step__num">2</span>
                       <span>添加资源</span>
-                    </div>
-                  </div>
+            </div>
+          </div>
 
                   <form class="jw-publish-form" id="tc-publish-form" data-pub-pane="1" onsubmit="return false;">
                     <section class="jw-publish-block">
@@ -1363,33 +1984,6 @@
                           </div>
                         </div>
                       </div>
-                      <div class="jw-publish-row jw-publish-row--top">
-                        <label class="jw-publish-label">资源包封面：</label>
-                        <div class="jw-publish-control">
-                          <button type="button" class="jw-cover-upload" id="tc-pub-cover">
-                            <span class="jw-cover-upload__plus">+</span>
-                            <span>上传封面</span>
-                          </button>
-                          <p class="jw-cover-hint">
-                            为保证美观，建议尺寸为540*320px，大小不超过10M的JPG、JPEG、PNG格式图片
-                          </p>
-                        </div>
-                      </div>
-                      <div class="jw-publish-row jw-publish-row--top">
-                        <label class="jw-publish-label">资源包简介：</label>
-                        <div class="jw-publish-control jw-publish-control--editor">
-                          <div class="jw-editor-toolbar" aria-hidden="true">
-                            <span>B</span><span>I</span><span>U</span><span>≡</span><span>🔗</span>
-                          </div>
-                          <textarea
-                            class="jw-editor-body"
-                            id="tc-pub-intro"
-                            rows="6"
-                            placeholder="请输入资源包简介"
-                            aria-label="资源包简介"
-                          ></textarea>
-                        </div>
-                      </div>
                     </section>
 
                     <div class="jw-publish-foot">
@@ -1434,7 +2028,7 @@
 <div class="xb-modal xb-modal--confirm" id="tc-manage-del-modal" hidden>
               <div class="xb-modal__mask" data-close-manage-del></div>
               <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="tc-manage-del-title">
-                <p class="xb-confirm__title" id="tc-manage-del-title">确定删除该课程吗？</p>
+                <p class="xb-confirm__title" id="tc-manage-del-title">确定删除该资源吗？</p>
                 <div class="xb-confirm__actions">
                   <button type="button" class="xb-btn xb-btn--cancel" data-close-manage-del>取消</button>
                   <button type="button" class="xb-btn xb-btn--danger" id="tc-manage-del-ok">删除</button>
@@ -1442,11 +2036,44 @@
               </div>
             </div>
 
+            <div class="xb-modal xb-modal--confirm" id="tc-place-del-modal" hidden>
+              <div class="xb-modal__mask" data-close-tc-place-del></div>
+              <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="tc-place-del-title">
+                <p class="xb-confirm__title" id="tc-place-del-title">确认删除当前目录吗？</p>
+                <p class="xb-confirm__desc">删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）</p>
+                <div class="xb-confirm__actions">
+                  <button type="button" class="xb-btn xb-btn--cancel" data-close-tc-place-del>取消</button>
+                  <button type="button" class="xb-btn xb-btn--primary" id="tc-place-del-ok">确认</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="xb-modal res-pack-learners tc-place-learners" id="tc-place-learners" hidden>
+              <div class="xb-modal__mask" data-close-tc-place-learners></div>
+              <div class="xb-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="tc-place-learners-title">
+                <div class="xb-modal__head">
+                  <h2 id="tc-place-learners-title">学习名单</h2>
+                  <button type="button" class="xb-modal__close" data-close-tc-place-learners aria-label="关闭">×</button>
+                </div>
+                <div class="xb-modal__body">
+                  <div class="res-pack-learners__summary">
+                    <p class="res-pack-learners__pack">资源<strong id="tc-place-learners-name">—</strong></p>
+                    <p class="res-pack-learners__count" id="tc-place-learners-count">已选 0 名学生</p>
+                  </div>
+                  <div class="res-share-learner-list res-pack-learners__tree res-learner-cards tc-place-learners__list" id="tc-place-learners-list"></div>
+                </div>
+                <div class="xb-modal__foot xb-modal__foot--center">
+                  <button type="button" class="xb-btn xb-btn--cancel" data-close-tc-place-learners>取消</button>
+                  <button type="button" class="xb-btn xb-btn--primary" id="tc-place-learners-ok">确定</button>
+                </div>
+              </div>
+            </div>
+
             <div class="xb-modal xb-modal--confirm" id="tc-learner-remove-modal" hidden>
               <div class="xb-modal__mask" data-close-learner-remove></div>
               <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="tc-learner-remove-title">
-                <p class="xb-confirm__title" id="tc-learner-remove-title">确定将 该学生 从此课程中移除吗？</p>
-                <p class="xb-confirm__desc">移除后该学生将无法学习此学科课程</p>
+                <p class="xb-confirm__title" id="tc-learner-remove-title">确定将 该学生 从此资源中移除吗？</p>
+                <p class="xb-confirm__desc">移除后该学生将无法学习此学科资源</p>
                 <div class="xb-confirm__actions">
                   <button type="button" class="xb-btn xb-btn--cancel" data-close-learner-remove>取消</button>
                   <button type="button" class="xb-btn xb-btn--danger" id="tc-learner-remove-ok">移除</button>
@@ -1481,7 +2108,7 @@
             <div class="xb-modal xb-modal--confirm" id="tc-publish-now-modal" hidden>
               <div class="xb-modal__mask" data-close-publish-now></div>
               <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="tc-publish-now-title">
-                <p class="xb-confirm__title" id="tc-publish-now-title">确定发布此课程吗？</p>
+                <p class="xb-confirm__title" id="tc-publish-now-title">确定发布此资源吗？</p>
                 <div class="xb-confirm__actions">
                   <button type="button" class="xb-btn xb-btn--cancel" data-close-publish-now>取消</button>
                   <button type="button" class="xb-btn xb-btn--primary" id="tc-publish-now-ok">确定</button>
@@ -1492,7 +2119,7 @@
             <div class="xb-modal xb-modal--confirm" id="tc-manage-off-modal" hidden>
               <div class="xb-modal__mask" data-close-manage-off></div>
               <div class="xb-confirm xb-confirm--off" role="dialog" aria-modal="true" aria-labelledby="tc-manage-off-title">
-                <p class="xb-confirm__title" id="tc-manage-off-title">确认将课程下架吗？</p>
+                <p class="xb-confirm__title" id="tc-manage-off-title">确认将资源下架吗？</p>
                 <p class="jw-off-tip">
                   下架后，学生将不可查看
                   <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-off" title="查看此处改动说明">改</button>
@@ -1554,35 +2181,35 @@
                     </select>
                     <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-1" title="查看新增说明">新增1</span>
                   </div>
-                  <div class="jw-add-course__label-row">
-                    <span class="jw-add-course__label" id="tc-add-course-pick-label"><span class="req">*</span>选择课程视频：</span>
+                  <div class="jw-add-course__label-row" id="tc-add-course-add-row">
+                    <span class="jw-add-course__label" id="tc-add-course-pick-label"><span class="req">*</span>选择资源视频：</span>
                     <button type="button" class="jw-add-course__add-link" id="tc-add-course-open-pick">
                       <span class="jw-add-course__add-plus">+</span>添加
                     </button>
                   </div>
-                  <div class="jw-add-course__picker" id="tc-add-course-picker">
-                    <div class="jw-add-course__left">
-                      <div class="jw-add-course__search">
-                        <input id="tc-add-course-search" type="text" placeholder="请输入关键词" />
-                        <button type="button" class="jw-add-course__search-btn" id="tc-add-course-search-btn" aria-label="搜索">
+                  <div class="xb-pick tc-course-pick" id="tc-add-course-picker">
+                    <div class="xb-pick__left">
+                      <div class="xb-pick__search">
+                        <input id="tc-add-course-search" type="text" placeholder="请输入课件名称" />
+                        <button type="button" class="xb-pick__search-btn" id="tc-add-course-search-btn" aria-label="搜索">
                           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                             <circle cx="6" cy="6" r="4.5" stroke="#999" stroke-width="1.4"/>
                             <path d="M9.4 9.4L12.2 12.2" stroke="#999" stroke-width="1.4" stroke-linecap="round"/>
                           </svg>
                         </button>
                       </div>
-                      <div class="jw-add-course__group">
-                        <button type="button" class="jw-add-course__group-toggle" id="tc-add-course-group-toggle" aria-expanded="true">
-                          <span class="jw-add-course__group-caret">∨</span>尚未分组
-                        </button>
-                        <ul class="jw-add-course__list" id="tc-add-course-list"></ul>
-                      </div>
+                      <label class="xb-pick__all">
+                        <input type="checkbox" id="tc-add-course-all" />
+                        全选
+                      </label>
+                      <ul class="xb-pick__list" id="tc-add-course-list"></ul>
                     </div>
-                    <div class="jw-add-course__right">
-                      <div class="jw-add-course__right-head">
-                        <span id="tc-add-course-count">已选择(0/20)</span>
+                    <div class="xb-pick__right">
+                      <div class="xb-pick__right-head">
+                        <span id="tc-add-course-count">已选择 (0)</span>
+                        <button type="button" class="xb-pick__clear" id="tc-add-course-clear">清空</button>
                       </div>
-                      <ul class="jw-add-course__chosen" id="tc-add-course-chosen"></ul>
+                      <ul class="xb-pick__chosen" id="tc-add-course-chosen"></ul>
                     </div>
                   </div>
                 </div>
@@ -1595,7 +2222,7 @@
 
           </div>
 
-          <!-- 教务端：自习室/校本课 · 课程库（改自点播库） -->
+          <!-- 教务端：自习室/校本课 · 资源库（改自点播库） -->
           <div class="xb-page xb-page--jiaowu" id="pc-jiaowu-lib" aria-label="教务-自习室校本课">
             <header class="xb-header">
               <div class="xb-brand-wrap">
@@ -1628,27 +2255,38 @@
 
             <div class="xb-body">
               <aside class="xb-side">
-                <div class="xb-side__group">教务教学</div>
                 <button type="button" class="xb-side__item" data-jw-nav="manage">资源包管理</button>
                 <button type="button" class="xb-side__item is-active" data-jw-nav="lib">资源库</button>
+                <button type="button" class="xb-side__item" data-jw-nav="teacher-data">教师数据</button>
               </aside>
 
               <div class="xb-main xb-main--with-side">
                 <div class="xb-card xb-card--auto xb-card--manage" data-jw-panel="manage" hidden>
-                  <div class="jw-manage-head">
+                  <div class="jw-manage-source-tabs" role="tablist" aria-label="资源包来源">
                     <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-manage" title="查看此处改动说明">改</button>
-                    <button type="button" class="xb-btn xb-btn--primary" id="jw-publish-btn">发布资源包</button>
+                    <button type="button" class="jw-manage-source-tab is-active" data-jw-manage-source="jw" role="tab" aria-selected="true">
+                      教务发布
+                    </button>
+                    <button type="button" class="jw-manage-source-tab" data-jw-manage-source="teacher" role="tab" aria-selected="false">
+                      教师发布
+                    </button>
                   </div>
 
                   <div class="xb-filters jw-manage-filters">
                     <div class="xb-filter-row">
-                      <label class="xb-field">
-                        <span class="xb-field__label">资源包名称:</span>
-                        <input class="xb-input" type="text" placeholder="请输入资源包名称" aria-label="资源包名称" />
+                      <label class="xb-field" id="jw-manage-name-field">
+                        <span class="xb-field__label" id="jw-manage-name-label">资源包名称:</span>
+                        <input
+                          class="xb-input"
+                          id="jw-manage-name-input"
+                          type="text"
+                          placeholder="请输入资源包名称"
+                          aria-label="资源包名称"
+                        />
                       </label>
-                      <label class="xb-field">
-                        <span class="xb-field__label">年级:</span>
-                        <select class="xb-select" aria-label="年级">
+                      <label class="xb-field" id="jw-manage-grade-field">
+                        <span class="xb-field__label" id="jw-manage-grade-label">年级:</span>
+                        <select class="xb-select" id="jw-manage-grade-select" aria-label="年级">
                           <option selected>全部</option>
                           <option>一年级</option>
                           <option>二年级</option>
@@ -1678,6 +2316,7 @@
                           <option>待发布</option>
                         </select>
                       </label>
+                      <button type="button" class="xb-btn xb-btn--primary jw-manage-publish-btn" id="jw-publish-btn">发布资源包</button>
                     </div>
                     <div class="xb-filter-row">
                       <label class="xb-field">
@@ -1717,14 +2356,15 @@
                   </div>
 
                   <div class="xb-table-wrap">
-                    <table class="xb-table xb-table--manage">
+                    <table class="xb-table xb-table--manage" id="jw-manage-table">
                       <thead>
                         <tr>
                           <th class="col-check">
                             <input class="xb-check" type="checkbox" id="jw-manage-check-all" aria-label="全选" />
                           </th>
                           <th class="col-minfo">资源包信息</th>
-                          <th class="col-grade">年级</th>
+                          <th class="col-teacher" id="jw-manage-teacher-col" hidden>教师</th>
+                          <th class="col-grade" id="jw-manage-grade-col">年级</th>
                           <th class="col-subject">学科</th>
                           <th class="col-lessons">总课时数</th>
                           <th class="col-learners">学习人数</th>
@@ -1760,10 +2400,10 @@
                     <span class="jw-publish-crumb__current">学习数据</span>
                   </nav>
                   <div class="jw-learn-data__title-row">
-                    <h1 class="jw-learn-data__title" id="jw-learn-data-title">课程-学习数据</h1>
+                    <h1 class="jw-learn-data__title" id="jw-learn-data-title">资源-学习数据</h1>
                     <button type="button" class="proto-diff-pin proto-diff-pin--inline" id="pc-diff-learn-pin" data-diff-pin="pc-jw-learn-data" title="查看此处改动说明">改</button>
                   </div>
-                  <div class="jw-learn-data__meta" id="jw-learn-data-meta" aria-label="课程辅助信息"></div>
+                  <div class="jw-learn-data__meta" id="jw-learn-data-meta" aria-label="资源辅助信息"></div>
 
                   <div class="jw-learn-data-tabs" role="tablist" aria-label="学习数据视图">
                     <button type="button" class="jw-learn-data-tab is-active" data-learn-data-tab="summary" role="tab" aria-selected="true">
@@ -1789,7 +2429,7 @@
                         <button type="button" class="jw-learn-data-dim is-active" data-learn-data-dim="course">学校</button>
                         <button type="button" class="jw-learn-data-dim" data-learn-data-dim="grade" hidden>年级</button>
                         <button type="button" class="jw-learn-data-dim" data-learn-data-dim="class">班级</button>
-                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>课程</button>
+                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>资源</button>
                       </div>
                       <button type="button" class="xb-btn xb-btn--ghost jw-learn-data-export" id="jw-learn-data-export">
                         <span class="jw-learn-data-export__icon" aria-hidden="true">⇩</span>
@@ -1869,8 +2509,8 @@
                             <th>已上架课时数</th>
                             <th>
                               <span class="jw-th-with-tip">
-                                总课程时长（分钟）
-                                <button type="button" class="jw-tip-btn" data-tip="total-duration" aria-label="总课程时长说明">?</button>
+                                总资源时长（分钟）
+                                <button type="button" class="jw-tip-btn" data-tip="total-duration" aria-label="总资源时长说明">?</button>
                               </span>
                             </th>
                             <th>
@@ -2036,14 +2676,14 @@
 
                   <div class="jw-import-course">
                     <span class="jw-import-course__bar" aria-hidden="true"></span>
-                    <span>课程名称：<strong id="jw-import-course-name">—</strong></span>
+                    <span>资源名称：<strong id="jw-import-course-name">—</strong></span>
                   </div>
 
                   <ol class="jw-import-steps">
                     <li class="jw-import-step">
                       <div class="jw-import-step__head">
                         <span class="jw-import-step__num">1</span>
-                        <span class="jw-import-step__title">选择课程学科</span>
+                        <span class="jw-import-step__title">选择资源学科</span>
                       </div>
                       <div class="jw-import-step__body">
                         <label class="jw-import-subject">
@@ -2109,7 +2749,7 @@
 
                   <div class="jw-import-course">
                     <span class="jw-import-course__bar" aria-hidden="true"></span>
-                    <span>课程名称：<strong id="jw-add-learner-course-name">—</strong></span>
+                    <span>资源名称：<strong id="jw-add-learner-course-name">—</strong></span>
                   </div>
 
                   <div class="jw-add-learner-form">
@@ -2228,8 +2868,8 @@
                         </select>
                       </label>
                       <label class="xb-field">
-                        <span class="xb-field__label">课程名称:</span>
-                        <input class="xb-input" type="text" placeholder="请输入课程名称" />
+                        <span class="xb-field__label">资源名称:</span>
+                        <input class="xb-input" type="text" placeholder="请输入资源名称" />
                       </label>
                       <button type="button" class="xb-btn xb-btn--ghost">查询</button>
                     </div>
@@ -2285,7 +2925,85 @@
                   </div>
                 </div>
 
-                <!-- 教务 · 发布课程 -->
+                <!-- 教务 · 教师数据 -->
+                <div class="xb-card xb-card--auto jw-tdata" data-jw-panel="teacher-data" hidden>
+                  <div class="jw-learn-data-dim-bar">
+                    <div class="jw-learn-data-dims" role="group" aria-label="教师数据查看维度">
+                      <button type="button" class="jw-learn-data-dim is-active" data-tdata-dim="teacher">按教师查看</button>
+                      <button type="button" class="jw-learn-data-dim" data-tdata-dim="subject">按学科查看</button>
+                    </div>
+                  </div>
+
+                  <div data-tdata-pane="teacher">
+                    <div class="xb-table-wrap">
+                      <table class="xb-table xb-table--tdata">
+                        <thead>
+                          <tr>
+                            <th>教师名称</th>
+                            <th>已分享资源数</th>
+                            <th>任教学科数</th>
+                            <th class="col-action">操作</th>
+                          </tr>
+                        </thead>
+                        <tbody id="jw-tdata-teacher-tbody"></tbody>
+                      </table>
+                    </div>
+                    <div class="xb-pager">
+                      <span id="jw-tdata-teacher-count">共0条记录</span>
+                    </div>
+                  </div>
+
+                  <div data-tdata-pane="subject" hidden>
+                    <div class="jw-tdata-subject-bar">
+                      <label class="xb-field">
+                        <span class="xb-field__label">学科:</span>
+                        <select class="xb-select" id="jw-tdata-subject" aria-label="学科">
+                          <option value="数学" selected>数学</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div class="xb-table-wrap">
+                      <table class="xb-table xb-table--tdata">
+                        <thead>
+                          <tr>
+                            <th>教师名称</th>
+                            <th>已分享资源数</th>
+                          </tr>
+                        </thead>
+                        <tbody id="jw-tdata-subject-tbody"></tbody>
+                      </table>
+                    </div>
+                    <div class="xb-pager">
+                      <span id="jw-tdata-subject-count">共0条记录</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="xb-modal jw-tdata-modal" id="jw-tdata-detail-modal" hidden>
+                  <div class="xb-modal__mask" data-close-tdata-detail></div>
+                  <div class="jw-tdata-dialog" role="dialog" aria-modal="true" aria-labelledby="jw-tdata-detail-title">
+                    <div class="jw-tdata-dialog__head">
+                      <h2 class="jw-tdata-dialog__title" id="jw-tdata-detail-title">分学科分享</h2>
+                      <button type="button" class="jw-tdata-dialog__close" data-close-tdata-detail aria-label="关闭">×</button>
+                    </div>
+                    <div class="jw-tdata-dialog__body">
+                      <table class="xb-table xb-table--tdata">
+                        <thead>
+                          <tr>
+                            <th>学科名称</th>
+                            <th>已分享资源数</th>
+                          </tr>
+                        </thead>
+                        <tbody id="jw-tdata-detail-tbody"></tbody>
+                      </table>
+                      <div class="xb-pager">
+                        <span id="jw-tdata-detail-count">共0条记录</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 教务 · 发布资源 -->
                 <div class="xb-card xb-card--auto xb-card--publish" data-jw-panel="publish" hidden>
                   <nav class="jw-publish-crumb" aria-label="面包屑">
                     <button type="button" class="jw-publish-crumb__link" id="jw-publish-back">资源包管理</button>
@@ -2419,33 +3137,6 @@
                               <span>学生自批</span>
                             </label>
                           </div>
-                        </div>
-                      </div>
-                      <div class="jw-publish-row jw-publish-row--top">
-                        <label class="jw-publish-label">资源包封面：</label>
-                        <div class="jw-publish-control">
-                          <button type="button" class="jw-cover-upload" id="jw-pub-cover">
-                            <span class="jw-cover-upload__plus">+</span>
-                            <span>上传封面</span>
-                          </button>
-                          <p class="jw-cover-hint">
-                            为保证美观，建议尺寸为540*320px，大小不超过10M的JPG、JPEG、PNG格式图片
-                          </p>
-                        </div>
-                      </div>
-                      <div class="jw-publish-row jw-publish-row--top">
-                        <label class="jw-publish-label">资源包简介：</label>
-                        <div class="jw-publish-control jw-publish-control--editor">
-                          <div class="jw-editor-toolbar" aria-hidden="true">
-                            <span>B</span><span>I</span><span>U</span><span>≡</span><span>🔗</span>
-                          </div>
-                          <textarea
-                            class="jw-editor-body"
-                            id="jw-pub-intro"
-                            rows="6"
-                            placeholder="请输入资源包简介"
-                            aria-label="资源包简介"
-                          ></textarea>
                         </div>
                       </div>
                     </section>
@@ -2814,7 +3505,7 @@
             <div class="xb-modal xb-modal--confirm" id="jw-manage-del-modal" hidden>
               <div class="xb-modal__mask" data-close-manage-del></div>
               <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="jw-manage-del-title">
-                <p class="xb-confirm__title" id="jw-manage-del-title">确定删除该课程吗？</p>
+                <p class="xb-confirm__title" id="jw-manage-del-title">确定删除该资源吗？</p>
                 <div class="xb-confirm__actions">
                   <button type="button" class="xb-btn xb-btn--cancel" data-close-manage-del>取消</button>
                   <button type="button" class="xb-btn xb-btn--danger" id="jw-manage-del-ok">删除</button>
@@ -2825,8 +3516,8 @@
             <div class="xb-modal xb-modal--confirm" id="jw-learner-remove-modal" hidden>
               <div class="xb-modal__mask" data-close-learner-remove></div>
               <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="jw-learner-remove-title">
-                <p class="xb-confirm__title" id="jw-learner-remove-title">确定将 该学生 从此课程中移除吗？</p>
-                <p class="xb-confirm__desc">移除后该学生将无法学习此学科课程</p>
+                <p class="xb-confirm__title" id="jw-learner-remove-title">确定将 该学生 从此资源中移除吗？</p>
+                <p class="xb-confirm__desc">移除后该学生将无法学习此学科资源</p>
                 <div class="xb-confirm__actions">
                   <button type="button" class="xb-btn xb-btn--cancel" data-close-learner-remove>取消</button>
                   <button type="button" class="xb-btn xb-btn--danger" id="jw-learner-remove-ok">移除</button>
@@ -2861,7 +3552,7 @@
             <div class="xb-modal xb-modal--confirm" id="jw-publish-now-modal" hidden>
               <div class="xb-modal__mask" data-close-publish-now></div>
               <div class="xb-confirm xb-confirm--simple" role="dialog" aria-modal="true" aria-labelledby="jw-publish-now-title">
-                <p class="xb-confirm__title" id="jw-publish-now-title">确定发布此课程吗？</p>
+                <p class="xb-confirm__title" id="jw-publish-now-title">确定发布此资源吗？</p>
                 <div class="xb-confirm__actions">
                   <button type="button" class="xb-btn xb-btn--cancel" data-close-publish-now>取消</button>
                   <button type="button" class="xb-btn xb-btn--primary" id="jw-publish-now-ok">确定</button>
@@ -2872,7 +3563,7 @@
             <div class="xb-modal xb-modal--confirm" id="jw-manage-off-modal" hidden>
               <div class="xb-modal__mask" data-close-manage-off></div>
               <div class="xb-confirm xb-confirm--off" role="dialog" aria-modal="true" aria-labelledby="jw-manage-off-title">
-                <p class="xb-confirm__title" id="jw-manage-off-title">确认将课程下架吗？</p>
+                <p class="xb-confirm__title" id="jw-manage-off-title">确认将资源下架吗？</p>
                 <p class="jw-off-tip">
                   下架后，学生将不可查看
                   <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-off" title="查看此处改动说明">改</button>
@@ -2935,7 +3626,7 @@
                     <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-1" title="查看新增说明">新增1</span>
                   </div>
                   <div class="jw-add-course__label-row">
-                    <span class="jw-add-course__label" id="jw-add-course-pick-label"><span class="req">*</span>选择课程视频：</span>
+                    <span class="jw-add-course__label" id="jw-add-course-pick-label"><span class="req">*</span>选择资源视频：</span>
                     <button type="button" class="jw-add-course__add-link" id="jw-add-course-open-pick">
                       <span class="jw-add-course__add-plus">+</span>添加
                     </button>
@@ -3115,7 +3806,7 @@
               <div class="pad-home" id="pad-home">
                 <img
                   class="pad-home__img"
-                  src="./assets/pad-student-home.png?v=085-pad-names"
+                  src="./assets/pad-student-home1.jpg?v=085-pad-notif"
                   alt="学生 PAD 首页"
                 />
                 <!-- 「更多」右侧新增【校本课】入口（风格对齐宫格图标） -->
@@ -3155,6 +3846,42 @@
                   </span>
                   <span class="pad-app__name">校本课</span>
                 </button>
+                <div class="pad-home-notif-mask" aria-hidden="true"></div>
+                <article class="pad-home-notif" aria-label="校本课通知">
+                  <div class="pad-home-notif__head">
+                    <span class="pad-home-notif__icon" aria-hidden="true">
+                      <svg viewBox="0 0 64 64" focusable="false">
+                        <defs>
+                          <linearGradient id="pad-xb-notif-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#7ed6c3" />
+                            <stop offset="100%" stop-color="#2bb39a" />
+                          </linearGradient>
+                        </defs>
+                        <rect width="64" height="64" rx="16" fill="url(#pad-xb-notif-grad)" />
+                        <path
+                          d="M14 42.5h36v3.2H14zM16.2 40l2.2-12.8h27.2L47.8 40H16.2z"
+                          fill="#fff"
+                          opacity="0.96"
+                        />
+                        <path
+                          d="M21.5 18.5c0-1.1.9-2 2-2h17c1.1 0 2 .9 2 2v8.2h-21V18.5z"
+                          fill="#fff"
+                        />
+                        <path d="M30.8 16.5h2.4v10.2h-2.4z" fill="#2bb39a" opacity="0.45" />
+                        <circle cx="45.5" cy="22.5" r="4.2" fill="#fff" opacity="0.95" />
+                        <path
+                          d="M44.1 22.5h2.8M45.5 21.1v2.8"
+                          stroke="#2bb39a"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                    </span>
+                    <strong class="pad-home-notif__title">校本课</strong>
+                  </div>
+                  <p class="pad-home-notif__desc">蒋老师分享了数学资料，快去查看吧~</p>
+                  <button type="button" class="pad-home-notif__btn" data-action="open-pad-xb-math">查看详情</button>
+                </article>
                 <button type="button" class="proto-diff-pin proto-diff-pin--home" data-diff-pin="pad-home" title="查看此处改动说明">改</button>
               </div>
 
@@ -3220,6 +3947,12 @@
                       <h1 class="xb-pad-home__title">校本课</h1>
                     </div>
                     <div class="xb-pad-home__top-actions">
+                      <button type="button" class="xb-pad-home__search-btn" id="pad-xb-search-open" aria-label="搜索资源包">
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+                          <path d="M16.2 16.2L20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                      </button>
                       <label class="xb-pad-home__grade">
                         <span class="xb-pad-home__grade-label">年级</span>
                         <select class="xb-pad-home__grade-select" id="pad-xb-grade" aria-label="年级筛选">
@@ -3237,6 +3970,23 @@
                     </div>
                   </header>
 
+                  <div class="xb-pad-home__search-bar" id="pad-xb-search-bar" hidden>
+                    <svg class="xb-pad-home__search-bar-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+                      <path d="M16.2 16.2L20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                    <input
+                      class="xb-pad-home__search-input"
+                      id="pad-xb-search-input"
+                      type="search"
+                      placeholder="请输入资源包名称"
+                      aria-label="搜索资源包"
+                      autocomplete="off"
+                    />
+                    <button type="button" class="xb-pad-home__search-clear" id="pad-xb-search-clear" hidden aria-label="清空">×</button>
+                    <button type="button" class="xb-pad-home__search-cancel" id="pad-xb-search-cancel">取消</button>
+                  </div>
+
                   <nav class="xb-pad-home__subjects" id="pad-xb-subjects" aria-label="学科"></nav>
 
                   <main class="xb-pad-home__main">
@@ -3249,7 +3999,50 @@
                   </main>
                 </div>
 
-                <!-- 校本课 · 课程详情 · 方案A（现状保留） -->
+                <!-- 校本课 · 教师命名包二级页（老师下发的单份资源 + 资源包） -->
+                <div class="xb-pad-teacher-inbox" id="pad-xb-teacher-inbox" hidden>
+                  <div class="xb-pad-home__atmosphere" aria-hidden="true">
+                    <div class="xb-pad-home__wash"></div>
+                    <div class="xb-pad-home__sky"></div>
+                    <div class="xb-pad-home__grid"></div>
+                  </div>
+                  <header class="xb-pad-teacher-inbox__top">
+                    <button type="button" class="xb-pad-home__back" id="pad-xb-teacher-inbox-back" aria-label="返回">
+                      <span aria-hidden="true">‹</span>
+                      <span>返回</span>
+                    </button>
+                    <div class="xb-pad-teacher-inbox__brand">
+                      <h1 class="xb-pad-teacher-inbox__title" id="pad-xb-teacher-inbox-title">教师资源</h1>
+                      <p class="xb-pad-teacher-inbox__sub" id="pad-xb-teacher-inbox-sub" hidden>授课老师下发的资源</p>
+                    </div>
+                  </header>
+                  <main class="xb-pad-teacher-inbox__main">
+                    <div class="xb-pad-teacher-inbox__sheet">
+                      <div class="xb-pad-teacher-inbox__sheet-head">
+                        <nav class="xb-pad-teacher-inbox__tabs" id="pad-xb-inbox-tabs" aria-label="资源类型"></nav>
+                        <div class="xb-pad-teacher-inbox__toolbar" id="pad-xb-inbox-toolbar" hidden>
+                          <label class="xb-pad-teacher-inbox__status">
+                            <span class="xb-pad-teacher-inbox__status-label">学习状态</span>
+                            <select class="xb-pad-teacher-inbox__status-select" id="pad-xb-inbox-status" aria-label="学习状态筛选">
+                              <option value="all">全部</option>
+                              <option value="todo">未学习</option>
+                              <option value="learning">学习中</option>
+                              <option value="done">已学习</option>
+                            </select>
+                          </label>
+                        </div>
+                      </div>
+                      <section class="xb-pad-teacher-inbox__panel">
+                        <div class="xb-pad-course-grid xb-pad-teacher-inbox__grid" id="pad-xb-teacher-inbox-list"></div>
+                        <div class="xb-pad-home__empty" id="pad-xb-teacher-inbox-empty" hidden>
+                          <p>暂无符合条件的资源</p>
+                        </div>
+                      </section>
+                    </div>
+                  </main>
+                </div>
+
+                <!-- 校本课 · 资源详情 · 方案A（现状保留） -->
                 <div class="xb-pad-course-page" id="pad-xb-course" hidden>
                   <div class="xb-pad-scheme-switch" role="group" aria-label="学习页方案切换">
                     <button type="button" class="xb-pad-scheme-switch__btn is-active" data-pad-scheme="a">方案A</button>
@@ -3314,7 +4107,7 @@
                   </div>
 
                   <aside class="xb-pad-course-side">
-                    <div class="xb-pad-course-side__tabs" role="tablist" aria-label="课程侧栏">
+                    <div class="xb-pad-course-side__tabs" role="tablist" aria-label="资源侧栏">
                       <button type="button" class="xb-pad-course-side__tab is-active" data-pad-course-tab="notes">笔记</button>
                       <button type="button" class="xb-pad-course-side__tab" data-pad-course-tab="ware">课件</button>
                       <button type="button" class="xb-pad-course-side__tab" data-pad-course-tab="hw">作业</button>
@@ -3346,7 +4139,7 @@
                   </aside>
                 </div>
 
-                <!-- 校本课 · 课程详情 · 方案B（目录优先重构） -->
+                <!-- 校本课 · 资源详情 · 方案B（目录优先重构） -->
                 <div class="xb-pad-course-b" id="pad-xb-course-b" hidden>
                   <header class="xb-pad-course-b__top">
                     <button type="button" class="xb-pad-course-b__back" id="pad-xb-course-b-back" aria-label="返回">
@@ -3383,11 +4176,6 @@
                   <div class="xb-pad-course-b__body">
                     <div class="xb-pad-course-b__main" id="pad-xb-course-b-main">
                       <div class="xb-pad-course-b__browse" id="pad-xb-course-b-browse">
-                        <div class="xb-pad-course-b__resume" id="pad-xb-course-b-resume">
-                          <span class="xb-pad-course-b__resume-text" id="pad-xb-course-b-last">最近学习到：第2节 一次函数在实际生活中的应用</span>
-                          <button type="button" class="xb-pad-course-b__resume-btn" id="pad-xb-course-b-continue">继续上次</button>
-                        </div>
-
                         <section class="xb-pad-course-b__catalog">
                           <h3 class="xb-pad-course-b__catalog-title">目录</h3>
                           <div class="xb-pad-course-b__catalog-list" id="pad-xb-course-b-catalog"></div>
@@ -3413,20 +4201,10 @@
                         </div>
                       </div>
                     </div>
-
-                    <aside class="xb-pad-course-b__notes">
-                      <h3 class="xb-pad-course-b__notes-title">笔记</h3>
-                      <div class="xb-pad-course-b__notes-body">
-                        <p class="xb-pad-course-side__empty">暂无笔记，请点击右下方添加</p>
-                      </div>
-                      <button type="button" class="xb-pad-course-side__fab" id="pad-xb-course-b-add-note" aria-label="添加笔记">
-                        <span aria-hidden="true">+</span>
-                      </button>
-                    </aside>
                   </div>
                 </div>
 
-                <!-- 校本课 · 课程详情 · 方案C（由方案B全量复制，待微调） -->
+                <!-- 校本课 · 资源详情 · 方案C（由方案B全量复制，待微调） -->
                 <div class="xb-pad-course-c" id="pad-xb-course-c" hidden>
                   <header class="xb-pad-course-c__top">
                     <button type="button" class="xb-pad-course-c__back" id="pad-xb-course-c-back" aria-label="返回">
@@ -3463,11 +4241,6 @@
                   <div class="xb-pad-course-c__body">
                     <div class="xb-pad-course-c__main" id="pad-xb-course-c-main">
                       <div class="xb-pad-course-c__browse" id="pad-xb-course-c-browse">
-                        <div class="xb-pad-course-c__resume" id="pad-xb-course-c-resume">
-                          <span class="xb-pad-course-c__resume-text" id="pad-xb-course-c-last">最近学习到：第2节 一次函数在实际生活中的应用</span>
-                          <button type="button" class="xb-pad-course-c__resume-btn" id="pad-xb-course-c-continue">继续上次</button>
-                        </div>
-
                         <section class="xb-pad-course-c__catalog">
                           <h3 class="xb-pad-course-c__catalog-title">目录</h3>
                           <div class="xb-pad-course-c__catalog-list" id="pad-xb-course-c-catalog"></div>
@@ -3493,16 +4266,6 @@
                         </div>
                       </div>
                     </div>
-
-                    <aside class="xb-pad-course-c__notes">
-                      <h3 class="xb-pad-course-c__notes-title">笔记</h3>
-                      <div class="xb-pad-course-c__notes-body">
-                        <p class="xb-pad-course-side__empty">暂无笔记，请点击右下方添加</p>
-                      </div>
-                      <button type="button" class="xb-pad-course-side__fab" id="pad-xb-course-c-add-note" aria-label="添加笔记">
-                        <span aria-hidden="true">+</span>
-                      </button>
-                    </aside>
                   </div>
                 </div>
 
@@ -3520,6 +4283,30 @@
                     draggable="false"
                   />
                   <button type="button" class="xb-pad-ware-page__back" id="pad-xb-ware-back" aria-label="返回课件"></button>
+                </div>
+
+                <!-- 校本课 · 视频播放（原图） -->
+                <div class="xb-pad-ware-page xb-pad-video-page" id="pad-xb-video" hidden>
+                  <img
+                    class="xb-pad-ware-page__img"
+                    src="./assets/pad/ref-video-view.png"
+                    alt="视频播放"
+                    draggable="false"
+                  />
+                  <button type="button" class="xb-pad-ware-page__back" id="pad-xb-video-back" aria-label="返回视频"></button>
+                  <button type="button" class="xb-pad-video-page__notes" id="pad-xb-video-notes-btn" aria-label="查看笔记"></button>
+                </div>
+
+                <!-- 校本课 · 视频笔记（原图） -->
+                <div class="xb-pad-ware-page xb-pad-video-notes-page" id="pad-xb-video-notes" hidden>
+                  <img
+                    class="xb-pad-ware-page__img"
+                    src="./assets/pad/ref-notes-view.png"
+                    alt="查看笔记"
+                    draggable="false"
+                  />
+                  <button type="button" class="xb-pad-ware-page__back" id="pad-xb-video-notes-back" aria-label="返回视频"></button>
+                  <button type="button" class="xb-pad-video-notes-page__close" id="pad-xb-video-notes-close" aria-label="关闭笔记"></button>
                 </div>
 
                 <!-- 校本课 · 作业答题（原图翻页） -->
@@ -3597,7 +4384,7 @@
                   >
                     <span class="xb-pad-hw-tip__icon" aria-hidden="true">!</span>
                     <span class="xb-pad-hw-tip__bubble">
-                      目前这个班平均分统计的是该课程包里所在学生的平均分，非行政班。<br />
+                      目前这个班平均分统计的是该资源包里所在学生的平均分，非行政班。<br />
                       需要看一下这个字段是：<br />
                       直接去掉；还是调整字段文案（例如：平均分）；<br />
                       或者增加提示文案；或者暂不处理。
@@ -3610,12 +4397,15 @@
         </div>
         <p class="pad-caption">
           画幅按常规平板横屏 <strong>1280 × 800</strong> 固定呈现（提交成功 / 批改页切换为竖屏 800 × 1280）。
-          「更多」右侧进入【校本课】应用首页（按学科浏览学校发放的课程）。
+          「更多」右侧进入【校本课】应用首页（按学科浏览学校发放的资源）。
         </p>
       </section>
     </main>
 
     <script src="./js/vendor/mermaid.min.js"></script>
-    <script src="./js/app.js?v=085-sys-pack-lock"></script>
+    <script src="./js/requirements/teacher-my-resources.registry.js?v=085-pack-learners-foot"></script>
+    <script src="./js/requirements/index.js?v=085-myres-prd"></script>
+    <script src="./js/app.js?v=085-lib-no-plus"></script>
+    <script src="./js/prd/requirement-marker.js?v=085-req-toggle"></script>
   </body>
 </html>

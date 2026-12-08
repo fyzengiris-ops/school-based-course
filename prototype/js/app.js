@@ -1,23 +1,24 @@
 /**
- * 校本课原型框架 — 终端切换 / PC 身份切换 / 教师课程列表
+ * 校本课原型框架 — 终端切换 / PC 身份切换 / 教师资源列表
  */
 (function () {
   const state = {
     terminal: "pc", // pc | pad
     role: "teacher", // teacher | jiaowu
     pcPage: "home", // home | module | my-resources | add-resource
-    padPage: "home", // home | xiaoben | jingxuan | course-detail | course-ware | course-hw | course-hw-grade | course-hw-report | course-hw-detail | course-hw-status
+    padPage: "home", // home | xiaoben | jingxuan | teacher-inbox | course-detail | course-ware | course-video | course-video-notes | course-hw | course-hw-grade | course-hw-report | course-hw-detail | course-hw-status
     jwNav: "lib", // manage | lib | publish | learners | learners-import | learners-add | learn-data
-    tcNav: "lib",
+    tcNav: "manage",
     publishStep: 1, // 1 | 2
     protoMode: "proto", // flow | proto
   };
 
-  const PROTO_STORE_KEY = "xb-proto-v085-pad-math";
+  const PROTO_STORE_KEY = "xb-proto-v085-jw-teacher-pack-name";
   let persistTimer = null;
   let persistReady = false;
 
   let manageScope = "jw";
+  let jwManageSourceTab = "jw"; // jw | teacher
   const MANAGE_ID_KEEP = new Set([
     "jw-review-modal",
     "jw-review-title",
@@ -118,7 +119,6 @@
       grade: $("#jw-pub-grade")?.value || "",
       subject: $("#jw-pub-subject")?.value || "",
       lessons: $("#jw-pub-lessons")?.value || "",
-      intro: $("#jw-pub-intro")?.value || "",
       learnMode: $('input[name="jw-learn-mode"]:checked')?.value || "order",
       learnSub: $('input[name="jw-learn-sub"]:checked')?.value || "video",
       progress: $('input[name="jw-progress"]:checked')?.value || "lock",
@@ -136,7 +136,6 @@
     if ($("#jw-pub-grade") && form.grade) $("#jw-pub-grade").value = form.grade;
     if ($("#jw-pub-subject") && form.subject) $("#jw-pub-subject").value = form.subject;
     if ($("#jw-pub-lessons")) $("#jw-pub-lessons").value = form.lessons || "";
-    if ($("#jw-pub-intro")) $("#jw-pub-intro").value = form.intro || "";
     const learnMode = $(`input[name="jw-learn-mode"][value="${form.learnMode || "order"}"]`);
     if (learnMode) learnMode.checked = true;
     const learnSub = $(`input[name="jw-learn-sub"][value="${form.learnSub || "video"}"]`);
@@ -161,6 +160,10 @@
         padXbSubject,
         padXbGrade,
         padXbCourseId,
+        padXbTeacherInboxId,
+        padXbPlaceDirId,
+        padXbFromTeacherInbox,
+        padXbStandalonePlay,
         padXbCourseScheme,
         padXbBFocusId,
         padXbHwStep,
@@ -174,6 +177,7 @@
         scheduleDirty,
         manageListSeq,
         manageCourseList,
+        jwManageSourceTab,
         scheduleUnitSeq,
         scheduleUnits,
         learnersCourseId,
@@ -292,35 +296,78 @@
     }
     closeResUse();
     closeXbShare();
+    closeResDelete();
   }
 
   function hideAddResource() {
     const page = $("#pc-teacher-add-resource");
     if (page) page.hidden = true;
+    closeUploadModals();
   }
 
-  let resShareMarks = { school: false, leke: false, xiaoben: false };
+  let resShareMarks = { school: false, leke: false, region: false, xiaoben: false };
+  let resShareXiaobenSnap = {
+    shared: false,
+    mode: "learner",
+    selectedPackId: "",
+    learnerKeys: [],
+  };
+  let xbShareSnap = {
+    shared: false,
+    mode: "learner",
+    selectedPackId: "",
+    learnerKeys: [],
+  };
+
+  function xiaobenShareTagText() {
+    return "校本课已分享";
+  }
 
   function renderResShareTags() {
     const shareItem = document.querySelector("[data-action='open-res-share']");
-    if (shareItem) shareItem.hidden = !!(resShareMarks.school && resShareMarks.leke && resShareMarks.xiaoben);
+    // 校本课可反复进入调整，分享入口保持可点
+    if (shareItem) shareItem.hidden = false;
     const box = $("#res-share-tags");
     if (!box) return;
     box.querySelectorAll("[data-share-tag]").forEach((el) => {
-      el.hidden = !resShareMarks[el.dataset.shareTag];
+      const key = el.dataset.shareTag;
+      if (key === "xiaoben") {
+        el.textContent = xiaobenShareTagText();
+      }
+      el.hidden = !resShareMarks[key];
     });
-    box.hidden = !(resShareMarks.school || resShareMarks.leke || resShareMarks.xiaoben);
+    box.hidden = !(resShareMarks.school || resShareMarks.leke || resShareMarks.region || resShareMarks.xiaoben);
   }
 
   function closeResShare() {
     const modal = $("#res-share-modal");
     if (!modal) return;
-    modal.classList.remove("is-open");
+    modal.classList.remove("is-open", "is-learner-pick");
     modal.hidden = true;
     const menu = $("#res-share-float-menu");
     if (menu) menu.hidden = true;
     const confirm = $("#res-share-confirm");
     if (confirm) confirm.hidden = true;
+  }
+
+  function openResDelete() {
+    const modal = $("#res-del-modal");
+    const warn = $("#res-del-warn");
+    if (!modal) return;
+    if (warn) {
+      warn.textContent = resShareMarks.xiaoben
+        ? "删除后不可恢复（学生端也将不可在校本课查看这份资源）"
+        : "删除后不可恢复";
+    }
+    modal.hidden = false;
+    modal.classList.add("is-open");
+  }
+
+  function closeResDelete() {
+    const modal = $("#res-del-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
   }
 
   function openResUse() {
@@ -337,8 +384,8 @@
     modal.hidden = true;
   }
 
-  const XB_DEFAULT_PACK_TIP = "以教师个人名字命名的课包为默认课包，不可删除和编辑，学生可通过教师名称选择课包资源进行学习";
-  let xbShareScheme = "a";
+  const XB_DEFAULT_PACK_TIP = "以教师个人名字命名的资源包为默认资源包，不可删除和编辑，学生可通过教师名称选择资源包进行学习";
+  let xbShareScheme = "b";
   let applyXbModalScheme = () => {};
 
   function createTeacherPack() {
@@ -358,7 +405,7 @@
 
   function teacherPackInfoHtml() {
     return `<span class="res-share-help res-node__help">
-      <button type="button" class="res-share-help__btn res-share-help__btn--info" aria-label="默认课包说明">i</button>
+      <button type="button" class="res-share-help__btn res-share-help__btn--info" aria-label="默认资源包说明">i</button>
       <span class="res-share-help__tip" role="tooltip">${XB_DEFAULT_PACK_TIP}</span>
     </span>`;
   }
@@ -369,42 +416,162 @@
     const editBtn = menu.querySelector("[data-share-edit-dir]");
     const delBtn = menu.querySelector("[data-share-del-dir]");
     const learnersBtn = menu.querySelector("[data-share-learners]");
-    if (addBtn) addBtn.hidden = fixed;
+    if (addBtn) addBtn.hidden = fixed || kind !== "pack";
     if (editBtn) {
       editBtn.hidden = fixed;
-      editBtn.textContent = kind === "pack" ? "编辑课包" : "编辑目录";
+      editBtn.textContent = kind === "pack" ? "编辑资源包" : "编辑目录";
     }
     if (delBtn) {
       delBtn.hidden = fixed;
-      delBtn.textContent = kind === "pack" ? "删除课包" : "删除目录";
+      delBtn.textContent = kind === "pack" ? "删除资源包" : "删除目录";
     }
     if (learnersBtn) learnersBtn.hidden = kind !== "pack";
   }
 
+  let packLearnerName = "";
+  const packLearnerChecks = new Map();
+
+  function learnerStudentInputs(root) {
+    return [...root.querySelectorAll("input")].filter((input) => !input.closest(".res-learner-node__row"));
+  }
+
+  function learnerStudentKey(input) {
+    const label = input.closest("label");
+    const node = label?.closest(".res-learner-node");
+    if (!label || !node || label.closest(".res-learner-node__row")) return "";
+    const parent = node.parentElement?.closest(".res-learner-node");
+    const klass = (parent || node).querySelector(":scope > .res-learner-node__row label")?.textContent.trim() || "";
+    const group = parent ? node.querySelector(":scope > .res-learner-node__row label")?.textContent.trim() || "" : "";
+    return `${klass}|${group}|${label.textContent.trim()}`;
+  }
+
+  function syncLearnerNode(node) {
+    const box = node.querySelector(":scope > .res-learner-node__row input");
+    const kids = node.querySelector(":scope > .res-learner-node__kids");
+    if (!box || !kids) return;
+    const boxes = [...kids.querySelectorAll("input")];
+    const checked = boxes.filter((el) => el.checked).length;
+    const partial = boxes.some((el) => el.indeterminate);
+    box.checked = boxes.length > 0 && checked === boxes.length;
+    box.indeterminate = !box.checked && (partial || checked > 0);
+  }
+
+  function syncLearnerBottomUp(root) {
+    [...root.querySelectorAll(".res-learner-node")].reverse().forEach(syncLearnerNode);
+  }
+
+  function syncLearnerAncestors(node) {
+    let current = node;
+    while (current) {
+      syncLearnerNode(current);
+      current = current.parentElement?.closest(".res-learner-node") || null;
+    }
+  }
+
+  function toggleLearnerNode(event) {
+    const toggle = event.target.closest(".res-learner-node__toggle");
+    if (!toggle || !event.currentTarget.contains(toggle)) return;
+    const kids = toggle.closest(".res-learner-node")?.querySelector(":scope > .res-learner-node__kids");
+    if (!kids) return;
+    const open = kids.hidden;
+    kids.hidden = !open;
+    toggle.textContent = open ? "▾" : "▸";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    const name = toggle.closest(".res-learner-node")?.querySelector(".res-learner-node__row label")?.textContent?.trim() || "";
+    toggle.setAttribute("aria-label", (open ? "收起" : "展开") + name);
+  }
+
+  function changeLearnerNode(event) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !event.currentTarget.contains(input)) return;
+    const node = input.closest(".res-learner-node");
+    if (!node) return;
+    const own = node.querySelector(":scope > .res-learner-node__row input");
+    if (input === own) {
+      node.querySelectorAll(":scope > .res-learner-node__kids input").forEach((el) => {
+        el.checked = input.checked;
+        el.indeterminate = false;
+      });
+      input.indeterminate = false;
+    }
+    syncLearnerAncestors(node);
+  }
+
+  function updateLearnerCount(root, countSel) {
+    const count = $(countSel);
+    if (!count || !root) return;
+    const selected = learnerStudentInputs(root).filter((el) => el.checked).length;
+    count.textContent = `已选 ${selected} 名学生`;
+  }
+
+  function updatePackLearnerCount(root) {
+    updateLearnerCount(root, "#res-pack-learners-count");
+  }
+
+  function updateShareLearnerCount(root = $("#res-share-learner-list")) {
+    updateLearnerCount(root, "#res-share-learner-count");
+  }
+
+  function decorateLearnerLooseGroups(root) {
+    if (!root) return;
+    root.querySelectorAll(":scope > .res-learner-node > .res-learner-node__kids").forEach((kids) => {
+      if (kids.querySelector(":scope > .res-learner-loose")) return;
+      const loose = [...kids.querySelectorAll(":scope > label")];
+      if (!loose.length) return;
+      const section = document.createElement("div");
+      section.className = "res-learner-loose";
+      const title = document.createElement("p");
+      title.className = "res-learner-loose__title";
+      title.textContent = "未分组";
+      const people = document.createElement("div");
+      people.className = "res-learner-loose__people";
+      loose.forEach((label) => people.appendChild(label));
+      section.append(title, people);
+      kids.appendChild(section);
+    });
+  }
+
+  function prepareLearnerTree(root, { expand = true } = {}) {
+    if (!root) return;
+    decorateLearnerLooseGroups(root);
+    if (!expand) return;
+    root.querySelectorAll(".res-learner-node__kids").forEach((kids) => {
+      kids.hidden = false;
+    });
+    root.querySelectorAll(".res-learner-node__toggle").forEach((toggle) => {
+      toggle.textContent = "▾";
+      toggle.setAttribute("aria-expanded", "true");
+      const name = toggle.closest(".res-learner-node")?.querySelector(".res-learner-node__row label")?.textContent?.trim() || "";
+      toggle.setAttribute("aria-label", `收起${name}`);
+    });
+  }
+
+  function savePackLearnerChecks(root) {
+    if (!packLearnerName || !root) return;
+    packLearnerChecks.set(
+      packLearnerName,
+      new Set(learnerStudentInputs(root).filter((el) => el.checked).map(learnerStudentKey))
+    );
+  }
+
   function openPackLearners(packName) {
     const modal = $("#res-pack-learners");
-    if (!modal) return;
+    const source = $("#res-share-learner-list");
+    const root = $("#res-pack-learners-tree");
+    if (!modal || !source || !root) return;
+    packLearnerName = packName || "资源包";
     const nameEl = $("#res-pack-learners-name");
-    if (nameEl) nameEl.textContent = packName || "课包";
-    const students = getAllServiceLearnerSeed();
-    const body = $("#res-pack-learners-body");
-    const count = $("#res-pack-learners-count");
-    if (count) count.textContent = `共 ${students.length} 名学生`;
-    if (body) {
-      body.innerHTML = students.length
-        ? students
-            .map(
-              (student) => `<tr>
-          <td>${escapeAttr(student.klass)}</td>
-          <td>${escapeAttr(student.name)}</td>
-          <td>${escapeAttr(student.gender)}</td>
-          <td>${escapeAttr(student.lehao)}</td>
-          <td>${escapeAttr(student.addedAt)}</td>
-        </tr>`
-            )
-            .join("")
-        : `<tr><td class="res-pack-learners__empty" colspan="5">暂无可学习该课包的学生</td></tr>`;
-    }
+    if (nameEl) nameEl.textContent = packLearnerName;
+    prepareLearnerTree(source, { expand: false });
+    root.replaceChildren(...[...source.children].map((node) => node.cloneNode(true)));
+    prepareLearnerTree(root);
+    const saved = packLearnerChecks.get(packLearnerName);
+    learnerStudentInputs(root).forEach((input) => {
+      input.checked = saved ? saved.has(learnerStudentKey(input)) : true;
+      input.indeterminate = false;
+    });
+    syncLearnerBottomUp(root);
+    updatePackLearnerCount(root);
     modal.hidden = false;
     modal.classList.add("is-open");
   }
@@ -414,11 +581,19 @@
     if (!modal) return;
     modal.classList.remove("is-open");
     modal.hidden = true;
+    packLearnerName = "";
+  }
+
+  function confirmPackLearners() {
+    const root = $("#res-pack-learners-tree");
+    savePackLearnerChecks(root);
+    closePackLearners();
   }
 
   $$("[data-close-pack-learners]").forEach((el) => {
     el.addEventListener("click", closePackLearners);
   });
+  $("#res-pack-learners-ok")?.addEventListener("click", confirmPackLearners);
 
   function setXbShareScheme(scheme) {
     xbShareScheme = scheme === "b" ? "b" : "a";
@@ -432,8 +607,8 @@
     const modal = $("#res-xb-modal");
     if (!modal) return;
     const q = (sel) => modal.querySelector(sel);
+    const place = mountUploadSharePlace(modal);
     let tree = [];
-    let teacherPack = createTeacherPack();
     let selectedId = "";
     let composer = null;
     let seq = 1;
@@ -447,7 +622,7 @@
       String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
     function roots() {
-      return xbShareScheme === "b" ? [teacherPack, ...tree] : tree;
+      return tree;
     }
 
     function findNode(id, nodes = roots()) {
@@ -468,21 +643,68 @@
       return null;
     }
 
-    function mode() {
-      return q('input[name="xb-pack-to"]:checked')?.value || "default";
+    function shareMode() {
+      const radio = q("[data-upload-share-mode]:checked");
+      if (radio) return radio.value === "pack" ? "pack" : "learner";
+      return q("[data-xb-mode]")?.value === "pack" ? "pack" : "learner";
+    }
+
+    function updateXbLearnerCount() {
+      const list = q("[data-xb-learner-list]");
+      const count = q("[data-xb-learner-count]");
+      if (!list || !count) return;
+      const selected = learnerStudentInputs(list).filter((el) => el.checked).length;
+      count.textContent = `已选 ${selected} 名学生`;
+    }
+
+    function syncXbLearners() {
+      const source = $("#res-share-learner-list");
+      const list = q("[data-xb-learner-list]");
+      if (!source || !list) return;
+      prepareLearnerTree(source, { expand: false });
+      if (list.dataset.ready !== "1") {
+        list.replaceChildren(...[...source.children].map((node) => node.cloneNode(true)));
+        list.dataset.ready = "1";
+        if (xbShareSnap.shared && (xbShareSnap.learnerKeys || []).length) {
+          applyLearnerKeys(list, xbShareSnap.learnerKeys);
+        } else {
+          list.querySelectorAll("input").forEach((el) => {
+            el.checked = false;
+            el.indeterminate = false;
+          });
+          syncLearnerBottomUp(list);
+        }
+      }
+      prepareLearnerTree(list);
+      syncLearnerBottomUp(list);
+      updateXbLearnerCount();
     }
 
     function sync() {
-      const schemeB = xbShareScheme === "b";
-      const picking = !schemeB && mode() === "pick";
-      const shareTo = q("[data-share-to-row]");
-      if (shareTo) shareTo.hidden = schemeB;
-      const wrap = q("[data-xb-tree-wrap]");
-      if (wrap) wrap.hidden = !(picking || schemeB);
-      placeNewPackButton(q("[data-xb-new-pack-group]"), q("[data-share-pack-bar]"), q(".res-share-radios"), schemeB, picking);
-      q("[data-xb-form]")?.classList.toggle("is-scheme-b", schemeB);
+      if (q("[data-upload-share-xiaoben]")) {
+        const ok = q("[data-xb-ok]");
+        if (ok) ok.disabled = false;
+        modal.classList.add("is-learner-pick");
+        return;
+      }
+      const byPack = shareMode() === "pack";
+      const byLearner = !byPack;
+      const learnerPanel = q("[data-xb-learner-panel]");
+      const packSlot = q("[data-xb-pack-slot]");
+      const treeEl = q("[data-xb-tree]");
+      if (learnerPanel) learnerPanel.hidden = !byLearner;
+      if (packSlot) packSlot.hidden = !byPack;
+      if (treeEl) treeEl.hidden = !byPack;
+      modal.classList.toggle("is-learner-pick", true);
+      placeNewPackButton(q("[data-xb-new-pack-group]"), null, null, byPack, false, packSlot);
+      q("[data-xb-form]")?.classList.toggle("is-scheme-b", byPack);
+      if (byLearner) syncXbLearners();
       const ok = q("[data-xb-ok]");
-      if (ok) ok.disabled = (picking || schemeB) && !selectedId;
+      if (ok) {
+        ok.disabled = byPack
+          ? !selectedId
+          : collectLearnerKeys(q("[data-xb-learner-list]")).length === 0;
+      }
     }
 
     function composerHtml(depth, placeholder) {
@@ -502,7 +724,7 @@
         .map(
           (file, index) => `<div class="res-file" draggable="true" data-file-dir="${esc(parentId)}" data-file-index="${index}" style="padding-left:${30 + depth * 18}px" title="按住拖动调整顺序">
             <span class="res-file__grip" aria-hidden="true"></span>
-            <span class="res-file__tag res-file__tag--${esc(file.type)}">${esc(file.label)}</span>
+            ${resFileTypeMark(file.type, esc(file.label))}
             <span class="res-file__name">${esc(file.name)}</span>
           </div>`
         )
@@ -524,12 +746,13 @@
             <button type="button" class="res-node__more-btn" aria-label="更多" aria-haspopup="menu"><i></i><i></i><i></i></button>
           </div>`;
           const info = node.fixed ? teacherPackInfoHtml() : "";
+          const packAnchor = node.fixed ? `<span data-req-anchor="myres.teacher-pack"></span>` : "";
           const editing = composer && composer.editId === node.id;
           const editErr = editing && composer.error ? `<p class="res-share-compose__err">请输入名称</p>` : "";
           const nameCell = editing
             ? `<div class="res-node__edit">
                 ${icon}
-                <input class="res-share-compose__input" type="text" value="${esc(composer.draft ?? node.name)}" aria-label="${isPack ? "课包名称" : "目录名称"}" />
+                <input class="res-share-compose__input" type="text" value="${esc(composer.draft ?? node.name)}" aria-label="${isPack ? "资源包名称" : "目录名称"}" />
                 <button type="button" class="res-share-compose__ok" data-share-compose="ok">确定</button>
                 <button type="button" class="res-share-compose__cancel" data-share-compose="cancel">取消</button>
                 ${editErr}
@@ -552,6 +775,7 @@
               <button type="button" class="res-node__toggle" data-share-toggle="${esc(node.id)}" aria-expanded="${node.open ? "true" : "false"}" aria-label="${node.open ? "收起" : "展开"}">${node.open ? "▾" : "▸"}</button>
               ${nameCell}
               ${editing ? "" : info}
+              ${packAnchor}
               ${editing ? "" : more}
             </div>
             ${kids}
@@ -566,22 +790,20 @@
       const menu = q("[data-xb-menu]");
       if (menu) menu.hidden = true;
       const creating = composer && composer.root;
-      const composerBox = creating ? composerHtml(0, "请输入课包名称") : "";
-      root.innerHTML = xbShareScheme === "b"
-        ? `${nodesHtml([teacherPack], 0)}${composerBox}${nodesHtml(tree, 0)}`
-        : `${composerBox}${nodesHtml(tree, 0)}`;
+      const composerBox = creating ? composerHtml(0, "请输入资源包名称") : "";
+      root.innerHTML = `${composerBox}${nodesHtml(tree, 0)}`;
       const input = root.querySelector(".res-share-compose__input");
       if (input) {
         input.focus();
         const end = input.value.length;
         input.setSelectionRange(end, end);
       }
+      if (window.refreshReqMarkers) window.refreshReqMarkers();
     }
 
     function reset() {
-      teacherPack = createTeacherPack();
       tree = JSON.parse(JSON.stringify(SHARE_PACK_SEED));
-      selectedId = xbShareScheme === "b" ? "pack-teacher" : "";
+      selectedId = "";
       composer = null;
       seq = 1;
       render();
@@ -660,12 +882,14 @@
       const desc = q(".res-share-confirm__desc");
       const ok = q("[data-xb-confirm-ok]");
       if (kind === "pack") {
-        if (title) title.textContent = "确定删除课包吗？";
-        if (desc) desc.textContent = "删除课包，将同步删除课包下面的目录和资源";
+        if (title) title.textContent = "确定删除资源包吗？";
+        if (desc) desc.textContent = "删除资源包，将同步删除资源包下面的目录和资源";
         if (ok) ok.textContent = "确定";
       } else {
-        if (title) title.textContent = "确认删除目录吗？";
-        if (desc) desc.textContent = "删除目录，将同步删除目录下的资源，学生将不可查看";
+        if (title) title.textContent = "确认删除当前目录吗？";
+        if (desc) {
+          desc.innerHTML = "删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）";
+        }
         if (ok) ok.textContent = "确认";
       }
       const confirm = q("[data-xb-confirm]");
@@ -679,7 +903,7 @@
     }
 
     function close() {
-      modal.classList.remove("is-open");
+      modal.classList.remove("is-open", "is-learner-pick");
       modal.hidden = true;
       const menu = q("[data-xb-menu]");
       if (menu) menu.hidden = true;
@@ -687,18 +911,61 @@
     }
 
     function open() {
+      if (q("[data-upload-share-xiaoben]")) {
+        modal.hidden = false;
+        modal.classList.add("is-open", "is-learner-pick");
+        place?.sync();
+        return;
+      }
       q("[data-xb-form]")?.reset();
-      reset();
+      xbShareScheme = "b";
+      if (!tree.length) reset();
+      else {
+        composer = null;
+        selectedId = "";
+        render();
+      }
+      const learnerList = q("[data-xb-learner-list]");
+      if (learnerList) {
+        delete learnerList.dataset.ready;
+        learnerList.replaceChildren();
+      }
+      const mode = q("[data-xb-mode]");
+      if (xbShareSnap.shared) {
+        if (mode) mode.value = xbShareSnap.mode === "pack" ? "pack" : "learner";
+        selectedId = xbShareSnap.selectedPackId || "";
+        if (selectedId && !findNode(selectedId)) selectedId = "";
+      } else if (mode) {
+        mode.value = "learner";
+      }
       sync();
+      if (shareMode() === "pack") render();
+      if (xbShareSnap.shared && shareMode() === "learner") {
+        applyLearnerKeys(q("[data-xb-learner-list]"), xbShareSnap.learnerKeys);
+        updateXbLearnerCount();
+        sync();
+      }
       modal.hidden = false;
       modal.classList.add("is-open");
     }
 
     q("[data-xb-form]")?.addEventListener("submit", (event) => event.preventDefault());
-    modal.querySelectorAll('input[name="xb-pack-to"]').forEach((el) => {
-      el.addEventListener("change", sync);
+    q("[data-xb-mode]")?.addEventListener("change", () => {
+      if (selectedId === "pack-teacher" || (selectedId && !findNode(selectedId))) {
+        selectedId = "";
+      }
+      sync();
+      if (shareMode() === "pack") render();
+    });
+    const xbLearnerList = q("[data-xb-learner-list]");
+    xbLearnerList?.addEventListener("click", toggleLearnerNode);
+    xbLearnerList?.addEventListener("change", (event) => {
+      changeLearnerNode(event);
+      updateXbLearnerCount();
+      sync();
     });
     q("[data-xb-new-pack]")?.addEventListener("click", () => {
+      if (shareMode() !== "pack") return;
       if (composer?.root) {
         q("[data-xb-tree] .res-share-compose__input")?.focus();
         return;
@@ -708,9 +975,21 @@
     });
     q("[data-xb-ok]")?.addEventListener("click", () => {
       if (q("[data-xb-ok]")?.disabled) return;
+      const mode = shareMode();
+      xbShareSnap = {
+        shared: true,
+        mode,
+        selectedPackId: selectedId || "",
+        learnerKeys: collectLearnerKeys(q("[data-upload-share-learner-list]") || q("[data-xb-learner-list]")),
+      };
+      resShareMarks.xiaoben = true;
+      resShareXiaobenSnap.shared = true;
+      resShareXiaobenSnap.mode = mode;
+      renderResShareTags();
       close();
       closeResUse();
       $("#pc-teacher-my-resources")?.classList.remove("is-usage-open");
+      schedulePersist();
     });
     modal.querySelectorAll("[data-close-xb-share]").forEach((el) => {
       el.addEventListener("click", close);
@@ -882,15 +1161,1020 @@
 
     closeXbShare = close;
     applyXbModalScheme = () => {
-      if (xbShareScheme === "b") {
-        if (!selectedId || !findNode(selectedId, tree)) selectedId = "pack-teacher";
-      } else if (selectedId === "pack-teacher") {
-        selectedId = "";
-      }
+      if (selectedId === "pack-teacher" || (selectedId && !findNode(selectedId))) selectedId = "";
       sync();
-      render();
+      if (shareMode() === "pack") render();
     };
     return { open, close };
+  }
+
+  function mountUploadSharePlace(modal) {
+    if (!modal) return null;
+    const q = (sel) => modal.querySelector(sel);
+    const purposeRoot = q("[data-upload-purpose]");
+    if (!purposeRoot) return null;
+
+    let packTreeData = [];
+    let learnerTreeData = [];
+    let tree = [];
+    let treeKind = "learner";
+    let selectedId = "";
+    let composer = null;
+    let seq = 1;
+    let dirId = "";
+    let nodeKind = "dir";
+    let deleteId = "";
+    let menuTimer = null;
+    let packDrag = null;
+    let ignoreRowClick = false;
+    let rowClickTimer = null;
+
+    const esc = (text) =>
+      String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+    function checked(value) {
+      return !!modal.querySelector(
+        `input[name="upload-share-to"][value="${value}"], input[name="share-to"][value="${value}"]`
+      )?.checked;
+    }
+
+    function isLearnerPlace() {
+      return shareMode() === "learner";
+    }
+
+    function collapseLearnerTree(root) {
+      if (!root) return;
+      root.querySelectorAll(":scope > .res-learner-node").forEach((node) => {
+        const kids = node.querySelector(":scope > .res-learner-node__kids");
+        const toggle = node.querySelector(":scope > .res-learner-node__row .res-learner-node__toggle");
+        if (kids) kids.hidden = true;
+        if (toggle) {
+          toggle.textContent = "▸";
+          toggle.setAttribute("aria-expanded", "false");
+          const name = node.querySelector(":scope > .res-learner-node__row label")?.textContent?.trim() || "";
+          toggle.setAttribute("aria-label", `展开${name}`);
+        }
+        node.querySelectorAll(":scope > .res-learner-node__kids .res-learner-node__kids").forEach((nested) => {
+          nested.hidden = false;
+        });
+        node.querySelectorAll(":scope > .res-learner-node__kids .res-learner-node__toggle").forEach((nestedToggle) => {
+          nestedToggle.hidden = true;
+          nestedToggle.textContent = "▾";
+          nestedToggle.setAttribute("aria-expanded", "true");
+        });
+      });
+    }
+
+    function selectLearnerClasses(root) {
+      if (!root) return;
+      root.querySelectorAll(":scope > .res-learner-node").forEach((node) => {
+        const box = node.querySelector(":scope > .res-learner-node__row input");
+        if (!box) return;
+        box.checked = true;
+        box.indeterminate = false;
+        node.querySelectorAll(":scope > .res-learner-node__kids input").forEach((el) => {
+          el.checked = true;
+          el.indeterminate = false;
+        });
+      });
+      syncLearnerBottomUp(root);
+    }
+
+    function updateClassCounts() {
+      const list = q("[data-upload-share-learner-list]");
+      if (!list) return;
+      list.querySelectorAll(":scope > .res-learner-node").forEach((node) => {
+        const selected = [...node.querySelectorAll("input")].filter(
+          (input) => !input.closest(".res-learner-node__row") && input.checked
+        ).length;
+        const row = node.querySelector(":scope > .res-learner-node__row");
+        if (!row) return;
+        let badge = row.querySelector("[data-learner-class-count]");
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "res-learner-class-count";
+          badge.dataset.learnerClassCount = "";
+          row.appendChild(badge);
+        }
+        badge.textContent = `已选 ${selected} 人`;
+      });
+    }
+
+    function setFieldRequired(field, required) {
+      const label = field?.querySelector(".res-upload-field__label");
+      if (!label) return;
+      let star = label.querySelector(".xb-required");
+      if (required) {
+        if (!star) {
+          star = document.createElement("i");
+          star.className = "xb-required";
+          star.textContent = "*";
+          label.prepend(star);
+        }
+      } else if (star) {
+        star.remove();
+      }
+    }
+
+    function syncAttrs() {
+      const stack = q("[data-upload-attrs-stack]");
+      if (!stack) return;
+      const libOn = checked("school") || checked("leke") || checked("region");
+      const map = new Map();
+      stack.querySelectorAll("[data-upload-attr]").forEach((field) => {
+        map.set(field.dataset.uploadAttr, field);
+      });
+      const required = [];
+      const optional = [];
+      const pushField = (key, bucket, requiredFlag, hidden = false) => {
+        const field = map.get(key);
+        if (!field) return;
+        field.hidden = hidden;
+        setFieldRequired(field, !!requiredFlag && !hidden);
+        bucket.push(field);
+      };
+
+      // 始终必填
+      pushField("subject", required, true);
+      pushField("type", required, true);
+
+      if (libOn) {
+        // 库类去向：用途等升为必填；分组类非必填按勾选展示并垫后
+        ["usage", "chapter", "knowledge", "year", "area"].forEach((key) => {
+          pushField(key, required, true);
+        });
+        pushField("group-personal", optional, false);
+        pushField("group-school", optional, false, !checked("school"));
+        pushField("group-region", optional, false, !checked("region"));
+      } else {
+        // 仅个人库：只显示个人库原有字段；个人分组放在地区后面
+        ["usage", "chapter", "knowledge", "year", "area"].forEach((key) => {
+          pushField(key, optional, false);
+        });
+        pushField("group-personal", optional, false);
+        pushField("group-school", optional, false, true);
+        pushField("group-region", optional, false, true);
+      }
+
+      [...required, ...optional].forEach((field) => stack.appendChild(field));
+    }
+
+    function shareMode() {
+      const checkedMode = q("[data-upload-share-mode]:checked") || q("[data-upload-share-mode]");
+      return checkedMode?.value === "pack" ? "pack" : "learner";
+    }
+
+    function findNode(id, nodes = tree) {
+      for (const node of nodes) {
+        if (node.id === id) return node;
+        const found = findNode(id, node.children || []);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function findParent(id, nodes = tree, parent = null) {
+      for (const node of nodes) {
+        if (node.id === id) return parent;
+        const found = findParent(id, node.children || [], node);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function hasResources(node) {
+      if (!node) return false;
+      if ((node.files || []).length) return true;
+      return (node.children || []).some((child) => hasResources(child));
+    }
+
+    function updateLearnerCount() {
+      const list = q("[data-upload-share-learner-list]");
+      const count = q("[data-upload-share-learner-count]");
+      if (!list) return;
+      const selected = learnerStudentInputs(list).filter((el) => el.checked).length;
+      if (count) count.textContent = `已选 ${selected} 名学生`;
+      updateClassCounts();
+    }
+
+    function syncLearners() {
+      const source = $("#res-share-learner-list");
+      const list = q("[data-upload-share-learner-list]");
+      if (!list) return;
+      if (list.dataset.ready !== "1") {
+        if (source) {
+          prepareLearnerTree(source, { expand: false });
+          list.replaceChildren(...[...source.children].map((node) => node.cloneNode(true)));
+        }
+        decorateLearnerLooseGroups(list);
+        collapseLearnerTree(list);
+        selectLearnerClasses(list);
+        list.dataset.ready = "1";
+      }
+      updateLearnerCount();
+    }
+
+    function hasSelectedLearners() {
+      const list = q("[data-upload-share-learner-list]");
+      if (!list) return false;
+      return learnerStudentInputs(list).some((el) => el.checked);
+    }
+
+    function createLearnerPlaceRoot() {
+      return {
+        id: "pack-teacher",
+        name: "蒋雯",
+        fixed: true,
+        open: true,
+        children: [
+          {
+            id: "pack-dir-nov",
+            name: "11月自主学习资料",
+            open: false,
+            children: [],
+            files: [],
+          },
+          {
+            id: "pack-dir-oct",
+            name: "10月自主学习资料",
+            open: true,
+            children: [],
+            files: [
+              { type: "ppt", label: "PPT", name: "正数和负数" },
+              { type: "paper", label: "试卷", name: "正数和负数的综合练习" },
+              { type: "video", label: "视频", name: "正数和负数的考频考点精讲" },
+              { type: "pdf", label: "PDF", name: "有理数的比较" },
+              { type: "img", label: "图片", name: "有理数知识卡片" },
+              { type: "word", label: "Word", name: "有理数的认识" },
+            ],
+          },
+        ],
+        files: [{ type: "ppt", label: "PPT", name: "一次函数的应用" }],
+      };
+    }
+
+    function isAncestor(ancestorId, nodeId) {
+      let current = findParent(nodeId);
+      while (current) {
+        if (current.id === ancestorId) return true;
+        current = findParent(current.id);
+      }
+      return false;
+    }
+
+    function detachNode(id) {
+      if (id === "pack-teacher") return null;
+      const parent = findParent(id);
+      const list = parent ? parent.children : tree;
+      const index = list.findIndex((item) => item.id === id);
+      if (index < 0) return null;
+      return list.splice(index, 1)[0];
+    }
+
+    function movePackNode(dragId, targetId, position) {
+      if (!dragId || !targetId || dragId === targetId || dragId === "pack-teacher") return false;
+      if (targetId === "pack-teacher" && position !== "into") return false;
+      if (isAncestor(dragId, targetId)) return false;
+      const sourceParent = findParent(dragId);
+      const sourceList = sourceParent ? sourceParent.children : tree;
+      const sourceIndex = sourceList.findIndex((item) => item.id === dragId);
+      const node = detachNode(dragId);
+      if (!node) return false;
+      const restore = () => {
+        if (sourceIndex < 0) return;
+        sourceList.splice(sourceIndex, 0, node);
+      };
+      if (position === "into") {
+        const target = findNode(targetId);
+        if (!target) {
+          restore();
+          return false;
+        }
+        target.open = true;
+        target.children = target.children || [];
+        target.children.unshift(node);
+        return true;
+      }
+      const parent = findParent(targetId);
+      const list = parent ? parent.children : tree;
+      const index = list.findIndex((item) => item.id === targetId);
+      if (index < 0) {
+        restore();
+        return false;
+      }
+      list.splice(position === "before" ? index : index + 1, 0, node);
+      return true;
+    }
+
+    function clearPackDropMarks() {
+      q("[data-upload-share-tree]")
+        ?.querySelectorAll(".is-drop-before, .is-drop-after, .is-drop-into, .is-dragging")
+        .forEach((el) => el.classList.remove("is-drop-before", "is-drop-after", "is-drop-into", "is-dragging"));
+    }
+
+    function composerHtml(depth, placeholder) {
+      const pad = 30 + depth * 18;
+      const draft = esc(composer?.draft || "");
+      const err = composer?.error ? `<p class="res-share-compose__err">请输入名称</p>` : "";
+      return `<div class="res-share-compose" style="padding-left:${pad}px">
+        <input class="res-share-compose__input" type="text" placeholder="${placeholder}" value="${draft}" />
+        <button type="button" class="res-share-compose__ok" data-share-compose="ok">确定</button>
+        <button type="button" class="res-share-compose__cancel" data-share-compose="cancel">取消</button>
+        ${err}
+      </div>`;
+    }
+
+    function filesHtml(files, depth, parentId) {
+      return (files || [])
+        .map(
+          (file, index) => `<div class="res-file" data-file-dir="${esc(parentId)}" data-file-index="${index}" style="padding-left:${30 + depth * 18}px">
+            <span class="res-file__grip" aria-hidden="true"></span>
+            ${resFileTypeMark(file.type, esc(file.label))}
+            <span class="res-file__name">${esc(file.name)}</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function nodesHtml(nodes, depth) {
+      const learnerPlace = treeKind === "learner";
+      return nodes
+        .map((node) => {
+          const isPack = learnerPlace || depth === 0;
+          const selected = node.id === selectedId ? " is-selected" : "";
+          const hasKids = (node.children || []).length > 0;
+          const hasFiles = (node.files || []).length > 0;
+          const kind = isPack ? "res-node__row--pack" : "res-node__row--sec";
+          const icon = isPack
+            ? `<span class="res-node__icon res-node__icon--pack" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 3.4A1.4 1.4 0 0 1 2.9 2h3.1l1.2 1.4H13a1.4 1.4 0 0 1 1.4 1.4v7.3A1.4 1.4 0 0 1 13 13.5H2.9a1.4 1.4 0 0 1-1.4-1.4V3.4z"/></svg></span>`
+            : `<span class="res-node__icon res-node__icon--sec" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="2.4" cy="3.6" r="1.15"/><circle cx="2.4" cy="8" r="1.15"/><circle cx="2.4" cy="12.4" r="1.15"/><path d="M5.2 3.6h8.2M5.2 8h8.2M5.2 12.4h6.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>`;
+          const more = `<div class="res-node__more" data-dir-id="${esc(node.id)}" data-node-kind="${
+            learnerPlace || isPack ? "pack" : "dir"
+          }"${node.fixed ? ' data-node-fixed="1"' : ""}>
+            <button type="button" class="res-node__more-btn" aria-label="更多" aria-haspopup="menu"><i></i><i></i><i></i></button>
+          </div>`;
+          const info = node.fixed && !learnerPlace ? teacherPackInfoHtml() : "";
+          const editing = composer && composer.editId === node.id;
+          const editErr = editing && composer.error ? `<p class="res-share-compose__err">请输入名称</p>` : "";
+          const nameCell = editing
+            ? `<div class="res-node__edit">
+                ${icon}
+                <input class="res-share-compose__input" type="text" value="${esc(composer.draft ?? node.name)}" aria-label="${
+                  node.fixed ? "教师名称" : learnerPlace ? "目录名称" : "资源包名称"
+                }" />
+                <button type="button" class="res-share-compose__ok" data-share-compose="ok">确定</button>
+                <button type="button" class="res-share-compose__cancel" data-share-compose="cancel">取消</button>
+                ${editErr}
+              </div>`
+            : `<span class="res-node__pick" data-share-pick="${esc(node.id)}">${icon}<span class="res-node__name">${esc(
+                node.name
+              )}</span></span>`;
+          const composingChild = composer && composer.parentId === node.id;
+          const composePlaceholder = learnerPlace ? "请输入目录名称" : "请输入目录名称";
+          const afterComposer =
+            composer && composer.afterId === node.id ? composerHtml(depth, composePlaceholder) : "";
+          const empty =
+            node.open && !hasKids && !hasFiles && !composingChild
+              ? `<div class="res-node__empty" style="padding-left:${30 + (depth + 1) * 18}px">暂无资源</div>`
+              : "";
+          const kids =
+            node.open || composingChild
+              ? `<div class="res-node__kids">${
+                  composingChild ? composerHtml(depth + 1, composePlaceholder) : ""
+                }${node.open ? nodesHtml(node.children || [], depth + 1) : ""}${
+                  node.open ? filesHtml(node.files, depth + 1, node.id) : ""
+                }${empty}</div>`
+              : "";
+          const canDrag = learnerPlace && !node.fixed;
+          return `<div class="res-node ${isPack ? "res-node--pack" : "res-node--sec"}" data-node-id="${esc(node.id)}">
+            <div class="res-node__row ${kind}${node.fixed ? " res-node__row--fixed" : ""}${selected}" style="padding-left:${
+              12 + depth * 18
+            }px" data-node-id="${esc(node.id)}"${canDrag ? ' draggable="true" title="拖拽调整层级，双击展开或收起"' : ""}>
+              ${canDrag ? `<span class="res-node__grip" aria-hidden="true"></span>` : ""}
+              <button type="button" class="res-node__toggle" data-share-toggle="${esc(node.id)}" aria-expanded="${
+                node.open ? "true" : "false"
+              }" aria-label="${node.open ? "收起" : "展开"}">${node.open ? "▾" : "▸"}</button>
+              ${nameCell}
+              ${editing ? "" : info}
+              ${editing ? "" : more}
+            </div>
+            ${kids}
+          </div>${afterComposer}`;
+        })
+        .join("");
+    }
+
+    function renderTree() {
+      const root = q("[data-upload-share-tree]");
+      if (!root) return;
+      const menu = q("[data-upload-share-menu]");
+      if (menu) menu.hidden = true;
+      const creating = composer && composer.root;
+      const composerBox = creating
+        ? composerHtml(0, treeKind === "learner" ? "请输入目录名称" : "请输入资源包名称")
+        : "";
+      root.innerHTML = `${composerBox}${nodesHtml(tree, 0)}`;
+      const input = root.querySelector(".res-share-compose__input");
+      if (input) {
+        input.focus();
+        const end = input.value.length;
+        input.setSelectionRange(end, end);
+      }
+    }
+
+    function resetPackTree() {
+      packTreeData = JSON.parse(JSON.stringify(SHARE_PACK_SEED));
+      tree = packTreeData;
+      treeKind = "pack";
+      selectedId = "";
+      composer = null;
+      seq = 1;
+      renderTree();
+    }
+
+    function resetLearnerTree() {
+      learnerTreeData = [createLearnerPlaceRoot()];
+      tree = learnerTreeData;
+      treeKind = "learner";
+      selectedId = "";
+      composer = null;
+      seq = 1;
+      renderTree();
+    }
+
+    function resetTree() {
+      if (isLearnerPlace()) resetLearnerTree();
+      else resetPackTree();
+    }
+
+    function confirmCompose() {
+      if (!composer) return;
+      const input = q("[data-upload-share-tree] .res-share-compose__input");
+      const raw = input?.value || "";
+      const name = raw.trim();
+      if (!name) {
+        composer.draft = raw;
+        composer.error = true;
+        renderTree();
+        return;
+      }
+      if (composer.editId) {
+        const editing = findNode(composer.editId);
+        if (editing) editing.name = name;
+        composer = null;
+        renderTree();
+        return;
+      }
+      const node = { id: `upload-share-${seq++}`, name, open: true, children: [], files: [] };
+      if (composer.root) {
+        if (treeKind === "learner") {
+          const teacher = findNode("pack-teacher");
+          if (teacher) {
+            teacher.open = true;
+            teacher.children.unshift(node);
+            selectedId = node.id;
+          }
+        } else {
+          node.subject = "初中数学";
+          tree.unshift(node);
+          selectedId = node.id;
+        }
+      } else if (composer.parentId) {
+        const parent = findNode(composer.parentId);
+        if (parent) {
+          parent.open = true;
+          parent.children.unshift(node);
+          selectedId = node.id;
+        }
+      } else if (composer.afterId) {
+        const parent = findParent(composer.afterId);
+        if (parent) {
+          const index = parent.children.findIndex((item) => item.id === composer.afterId);
+          parent.children.splice(index + 1, 0, node);
+          selectedId = node.id;
+        }
+      }
+      composer = null;
+      renderTree();
+      sync();
+    }
+
+    function removeDir(id) {
+      if (id === "pack-teacher") return;
+      const parent = findParent(id);
+      if (parent) parent.children = parent.children.filter((item) => item.id !== id);
+      else tree = tree.filter((item) => item.id !== id);
+      if (selectedId && !findNode(selectedId)) selectedId = "";
+      if (
+        composer &&
+        [composer.afterId, composer.editId, composer.parentId].some((item) => item && !findNode(item))
+      ) {
+        composer = null;
+      }
+      renderTree();
+      sync();
+    }
+
+    function openConfirm(kind) {
+      const title = q("[data-upload-share-confirm] .res-share-confirm__title");
+      const desc = q("[data-upload-share-confirm] .res-share-confirm__desc");
+      const ok = q("[data-upload-share-confirm-ok]");
+      if (kind === "pack") {
+        if (title) title.textContent = "确定删除资源包吗？";
+        if (desc) desc.textContent = "删除资源包，将同步删除资源包下面的目录和资源";
+        if (ok) ok.textContent = "确定";
+      } else {
+        if (title) title.textContent = "确认删除当前目录吗？";
+        if (desc) {
+          desc.innerHTML = "删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）";
+        }
+        if (ok) ok.textContent = "确认";
+      }
+      const confirm = q("[data-upload-share-confirm]");
+      if (confirm) confirm.hidden = false;
+    }
+
+    function closeConfirm() {
+      deleteId = "";
+      const confirm = q("[data-upload-share-confirm]");
+      if (confirm) confirm.hidden = true;
+    }
+
+    function sync() {
+      syncAttrs();
+      const xiaobenOn = checked("xiaoben");
+      const xiaoben = q("[data-upload-share-xiaoben]");
+      if (xiaoben) xiaoben.hidden = !xiaobenOn;
+
+      const byPack = xiaobenOn && shareMode() === "pack";
+      const byLearner = xiaobenOn && !byPack;
+      const learnerPanel = q("[data-upload-share-learner-panel]");
+      const packSlot = q("[data-upload-share-pack-slot]");
+      const placeWrap = q("[data-upload-share-place]");
+      const placeHead = q("[data-upload-share-place-head]");
+      const placeTools = q("[data-upload-share-place-tools]");
+      const treeEl = q("[data-upload-share-tree]");
+      if (learnerPanel) learnerPanel.hidden = !byLearner;
+      if (packSlot) packSlot.hidden = !byPack;
+      placeNewPackButton(q("[data-upload-share-new-pack-group]"), null, null, byPack, false, packSlot);
+
+      if (byLearner) syncLearners();
+      const showLearnerPlace = byLearner && hasSelectedLearners();
+      const showPlace = byPack || showLearnerPlace;
+      if (placeWrap) placeWrap.hidden = !showPlace;
+      if (placeHead) placeHead.hidden = !showLearnerPlace;
+      if (placeTools) placeTools.hidden = !showLearnerPlace;
+      if (treeEl) treeEl.hidden = !showPlace;
+
+      if (byPack) {
+        treeKind = "pack";
+        if (!packTreeData.length) resetPackTree();
+        else {
+          tree = packTreeData;
+          renderTree();
+        }
+      } else if (showLearnerPlace) {
+        treeKind = "learner";
+        if (!learnerTreeData.length) resetLearnerTree();
+        else {
+          tree = learnerTreeData;
+          if (selectedId && !findNode(selectedId)) selectedId = "";
+          renderTree();
+        }
+      } else {
+        const menu = q("[data-upload-share-menu]");
+        if (menu) menu.hidden = true;
+        closeConfirm();
+        clearPackDropMarks();
+      }
+    }
+
+    function reset() {
+      modal.querySelectorAll('input[name="upload-share-to"]').forEach((el) => {
+        if (el.value === "personal") {
+          el.checked = true;
+          el.disabled = true;
+          el.closest("label")?.classList.add("is-locked");
+          return;
+        }
+        el.checked = false;
+      });
+      modal.querySelectorAll("[data-upload-share-mode]").forEach((el) => {
+        el.checked = el.value === "learner";
+      });
+      const learnerList = q("[data-upload-share-learner-list]");
+      if (learnerList) {
+        delete learnerList.dataset.ready;
+        learnerList.replaceChildren();
+      }
+      packTreeData = [];
+      learnerTreeData = [];
+      tree = [];
+      treeKind = "learner";
+      selectedId = "";
+      composer = null;
+      packDrag = null;
+      closeConfirm();
+      const menu = q("[data-upload-share-menu]");
+      if (menu) menu.hidden = true;
+      setGroupOpen(null, false);
+      sync();
+    }
+
+    function setGroupOpen(drop, open) {
+      const targets = drop ? [drop] : [...modal.querySelectorAll("[data-upload-share-group-drop]")];
+      targets.forEach((item) => {
+        const panel = item.querySelector(".res-share-drop__panel");
+        const btn = item.querySelector(".res-share-drop__btn");
+        if (!panel || !btn) return;
+        item.classList.toggle("is-open", open);
+        panel.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+    }
+
+    purposeRoot.querySelectorAll('input[name="upload-share-to"], input[name="share-to"]').forEach((el) => {
+      el.addEventListener("click", (event) => {
+        if (el.value === "personal") event.preventDefault();
+      });
+      el.addEventListener("change", sync);
+    });
+    modal.querySelectorAll("[data-upload-share-mode]").forEach((el) => {
+      el.addEventListener("change", () => {
+        selectedId = "";
+        composer = null;
+        sync();
+      });
+    });
+    const learnerList = q("[data-upload-share-learner-list]");
+    learnerList?.addEventListener("click", (event) => {
+      if (event.target.closest("input")) return;
+      const row = event.target.closest(".res-learner-node__row");
+      if (!row || !learnerList.contains(row)) return;
+      const node = row.closest(".res-learner-node");
+      if (!node || node.parentElement !== learnerList) return;
+      const kids = node.querySelector(":scope > .res-learner-node__kids");
+      const toggle = row.querySelector(".res-learner-node__toggle");
+      if (!kids || !toggle) return;
+      event.preventDefault();
+      const open = kids.hidden;
+      kids.hidden = !open;
+      toggle.textContent = open ? "▾" : "▸";
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      const name = row.querySelector("label")?.textContent?.trim() || "";
+      toggle.setAttribute("aria-label", `${open ? "收起" : "展开"}${name}`);
+      if (!open) return;
+      kids.querySelectorAll(".res-learner-node__kids").forEach((nested) => {
+        nested.hidden = false;
+      });
+      kids.querySelectorAll(".res-learner-node__toggle").forEach((nestedToggle) => {
+        nestedToggle.hidden = true;
+        nestedToggle.textContent = "▾";
+        nestedToggle.setAttribute("aria-expanded", "true");
+      });
+    });
+    learnerList?.addEventListener("change", (event) => {
+      changeLearnerNode(event);
+      updateLearnerCount();
+      sync();
+    });
+    q("[data-upload-share-new-pack]")?.addEventListener("click", () => {
+      if (shareMode() !== "pack") return;
+      if (composer?.root) {
+        q("[data-upload-share-tree] .res-share-compose__input")?.focus();
+        return;
+      }
+      composer = { root: true, draft: "", error: false };
+      renderTree();
+    });
+    q("[data-upload-share-new-place-pack]")?.addEventListener("click", () => {
+      if (!isLearnerPlace()) return;
+      const parentId =
+        selectedId && findNode(selectedId) ? selectedId : "pack-teacher";
+      if (composer?.parentId === parentId) {
+        q("[data-upload-share-tree] .res-share-compose__input")?.focus();
+        return;
+      }
+      const parent = findNode(parentId);
+      if (parent) parent.open = true;
+      composer = { parentId, draft: "", error: false };
+      renderTree();
+    });
+    modal.querySelectorAll("[data-upload-share-group-drop] .res-share-drop__btn").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const drop = btn.closest("[data-upload-share-group-drop]");
+        if (!drop) return;
+        const willOpen = !drop.classList.contains("is-open");
+        setGroupOpen(null, false);
+        if (willOpen) setGroupOpen(drop, true);
+      });
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest("[data-upload-share-group-drop]")) return;
+      if (modal.contains(event.target)) setGroupOpen(null, false);
+    });
+    const treeEl = q("[data-upload-share-tree]");
+    function toggleTreeNode(node) {
+      if (!node) return;
+      selectedId = node.id;
+      node.open = !node.open;
+      renderTree();
+    }
+    function selectTreeRow(nodeId) {
+      const node = findNode(nodeId);
+      if (!node || !treeEl) return;
+      selectedId = node.id;
+      treeEl.querySelectorAll(".res-node__row.is-selected").forEach((row) => {
+        row.classList.remove("is-selected");
+      });
+      const row = treeEl.querySelector(`.res-node__row[data-node-id="${CSS.escape(node.id)}"]`);
+      row?.classList.add("is-selected");
+    }
+    function isTreeRowChrome(target) {
+      return !!(
+        target.closest(".res-node__more") ||
+        target.closest(".res-share-compose") ||
+        target.closest(".res-file") ||
+        target.closest("input") ||
+        target.closest("[data-share-toggle]")
+      );
+    }
+    treeEl?.addEventListener("mousedown", (event) => {
+      if (event.detail < 2 || isTreeRowChrome(event.target)) return;
+      if (event.target.closest(".res-node__row")) event.preventDefault();
+    });
+    treeEl?.addEventListener("click", (event) => {
+      if (ignoreRowClick) return;
+      const composeOk = event.target.closest('[data-share-compose="ok"]');
+      const composeCancel = event.target.closest('[data-share-compose="cancel"]');
+      if (composeOk) {
+        confirmCompose();
+        return;
+      }
+      if (composeCancel) {
+        composer = null;
+        renderTree();
+        return;
+      }
+      const toggle = event.target.closest("[data-share-toggle]");
+      if (toggle && treeEl.contains(toggle)) {
+        event.preventDefault();
+        clearTimeout(rowClickTimer);
+        toggleTreeNode(findNode(toggle.dataset.shareToggle || ""));
+        return;
+      }
+      if (isTreeRowChrome(event.target)) return;
+      const row = event.target.closest(".res-node__row");
+      if (!row || !treeEl.contains(row)) return;
+      const nodeId = row.dataset.nodeId || "";
+      clearTimeout(rowClickTimer);
+      if (event.detail >= 2) {
+        toggleTreeNode(findNode(nodeId));
+        return;
+      }
+      rowClickTimer = setTimeout(() => selectTreeRow(nodeId), 220);
+    });
+    treeEl?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target.classList.contains("res-share-compose__input")) {
+        event.preventDefault();
+        confirmCompose();
+      }
+    });
+
+    const menu = q("[data-upload-share-menu]");
+    function syncUploadPlaceMenu(fixed) {
+      if (!menu) return;
+      const addBtn = menu.querySelector("[data-share-add-dir]");
+      const editBtn = menu.querySelector("[data-share-edit-dir]");
+      const delBtn = menu.querySelector("[data-share-del-dir]");
+      const learnersBtn = menu.querySelector("[data-share-learners]");
+      if (learnersBtn) learnersBtn.hidden = true;
+      if (addBtn) addBtn.hidden = true;
+      if (editBtn) {
+        editBtn.hidden = false;
+        editBtn.textContent = "重命名";
+      }
+      if (delBtn) {
+        delBtn.hidden = !!fixed;
+        delBtn.textContent = "删除目录";
+      }
+    }
+    function placeMenu(more) {
+      if (!menu || !more) return;
+      clearTimeout(menuTimer);
+      dirId = more.dataset.dirId || "";
+      nodeKind = more.dataset.nodeKind === "pack" ? "pack" : "dir";
+      const fixed = more.dataset.nodeFixed === "1";
+      if (treeKind === "learner") syncUploadPlaceMenu(fixed);
+      else syncPackFloatMenu(menu, nodeKind, fixed);
+      const btn = more.querySelector(".res-node__more-btn");
+      const host = modal.querySelector(".xb-modal__dialog");
+      if (!btn || !host) return;
+      menu.hidden = false;
+      const rect = btn.getBoundingClientRect();
+      const box = host.getBoundingClientRect();
+      const menuWidth = menu.offsetWidth || 112;
+      menu.style.left = `${Math.max(8, rect.right - box.left - menuWidth)}px`;
+      menu.style.top = `${rect.bottom - box.top + 4}px`;
+    }
+    function hideMenuSoon() {
+      clearTimeout(menuTimer);
+      menuTimer = setTimeout(() => {
+        if (menu) menu.hidden = true;
+        dirId = "";
+      }, 160);
+    }
+    treeEl?.addEventListener("mouseover", (event) => {
+      const more = event.target.closest(".res-node__more");
+      if (more) placeMenu(more);
+    });
+    treeEl?.addEventListener("mouseout", (event) => {
+      const more = event.target.closest(".res-node__more");
+      if (!more) return;
+      if (more.contains(event.relatedTarget) || menu?.contains(event.relatedTarget)) return;
+      hideMenuSoon();
+    });
+    menu?.addEventListener("mouseenter", () => clearTimeout(menuTimer));
+    menu?.addEventListener("mouseleave", hideMenuSoon);
+    menu?.addEventListener("click", (event) => {
+      const id = dirId;
+      if (!id) return;
+      if (event.target.closest("[data-share-learners]")) {
+        const node = findNode(id);
+        menu.hidden = true;
+        dirId = "";
+        openPackLearners(node?.name || "");
+        return;
+      }
+      if (event.target.closest("[data-share-add-dir]")) {
+        const node = findNode(id);
+        if (node) node.open = true;
+        if (treeKind === "learner" || nodeKind === "pack") {
+          composer = { parentId: id, draft: "", error: false };
+        } else {
+          composer = { afterId: id, draft: "", error: false };
+        }
+        menu.hidden = true;
+        dirId = "";
+        renderTree();
+        return;
+      }
+      if (event.target.closest("[data-share-edit-dir]")) {
+        const node = findNode(id);
+        composer = { editId: id, draft: node?.name || "", error: false };
+        menu.hidden = true;
+        dirId = "";
+        renderTree();
+        return;
+      }
+      if (!event.target.closest("[data-share-del-dir]")) return;
+      const node = findNode(id);
+      const kind = treeKind === "learner" ? "dir" : nodeKind;
+      menu.hidden = true;
+      dirId = "";
+      const needsConfirm =
+        treeKind === "learner"
+          ? hasResources(node)
+          : kind === "pack"
+            ? (node?.children || []).length > 0 || hasResources(node)
+            : hasResources(node);
+      if (needsConfirm) {
+        deleteId = id;
+        openConfirm(kind);
+        return;
+      }
+      removeDir(id);
+    });
+    modal.querySelectorAll("[data-upload-share-confirm-cancel]").forEach((el) => {
+      el.addEventListener("click", closeConfirm);
+    });
+    q("[data-upload-share-confirm-ok]")?.addEventListener("click", () => {
+      const id = deleteId;
+      closeConfirm();
+      if (id) removeDir(id);
+    });
+
+    treeEl?.addEventListener("dragstart", (event) => {
+      if (treeKind !== "learner") return;
+      clearTimeout(rowClickTimer);
+      if (
+        event.target.closest(".res-node__more") ||
+        event.target.closest(".res-share-compose") ||
+        event.target.closest(".res-file") ||
+        event.target.closest("input")
+      ) {
+        event.preventDefault();
+        return;
+      }
+      const row = event.target.closest(".res-node__row[data-node-id]");
+      if (!row || !treeEl.contains(row) || row.getAttribute("draggable") !== "true") return;
+      const id = row.dataset.nodeId || "";
+      if (!id || id === "pack-teacher") {
+        event.preventDefault();
+        return;
+      }
+      packDrag = { id };
+      row.classList.add("is-dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", id);
+      }
+    });
+    treeEl?.addEventListener("dragend", () => {
+      packDrag = null;
+      clearPackDropMarks();
+      ignoreRowClick = true;
+      setTimeout(() => {
+        ignoreRowClick = false;
+      }, 0);
+    });
+    treeEl?.addEventListener("dragover", (event) => {
+      if (treeKind !== "learner" || !packDrag) return;
+      const row = event.target.closest(".res-node__row[data-node-id]");
+      if (!row || !treeEl.contains(row)) return;
+      const targetId = row.dataset.nodeId || "";
+      if (!targetId || targetId === packDrag.id) return;
+      if (isAncestor(packDrag.id, targetId)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      clearPackDropMarks();
+      treeEl.querySelector(`.res-node__row[data-node-id="${packDrag.id}"]`)?.classList.add("is-dragging");
+      const rect = row.getBoundingClientRect();
+      const ratio = (event.clientY - rect.top) / Math.max(rect.height, 1);
+      if (targetId === "pack-teacher" || ratio > 0.22) {
+        row.classList.add("is-drop-into");
+      } else {
+        row.classList.add("is-drop-before");
+      }
+    });
+    treeEl?.addEventListener("drop", (event) => {
+      if (treeKind !== "learner" || !packDrag) return;
+      const row = event.target.closest(".res-node__row[data-node-id]");
+      if (!row || !treeEl.contains(row)) return;
+      const targetId = row.dataset.nodeId || "";
+      if (!targetId || targetId === packDrag.id) return;
+      event.preventDefault();
+      let position = "into";
+      if (row.classList.contains("is-drop-before")) position = "before";
+      else if (row.classList.contains("is-drop-after")) position = "after";
+      else position = "into";
+      const dragId = packDrag.id;
+      packDrag = null;
+      clearPackDropMarks();
+      if (movePackNode(dragId, targetId, position)) renderTree();
+    });
+
+    return {
+      reset,
+      sync,
+      placeId: () => (treeKind === "learner" && selectedId && findNode(selectedId) ? selectedId : ""),
+    };
+  }
+
+  function closeUploadCw() {
+    const modal = $("#res-upload-cw-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+  }
+
+  function closeUploadVideo() {
+    const modal = $("#res-upload-video-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+  }
+
+  function closeUploadModals() {
+    closeUploadCw();
+    closeUploadVideo();
+  }
+
+  let uploadCwShare = null;
+  let uploadVideoShare = null;
+  let resSharePlace = null;
+
+  function openUploadCw() {
+    const modal = $("#res-upload-cw-modal");
+    if (!modal) return;
+    closeUploadVideo();
+    $("#res-upload-cw-form")?.reset?.();
+    const picked = modal.querySelector(".res-upload-picked");
+    if (picked) picked.hidden = true;
+    uploadCwShare?.reset();
+    modal.hidden = false;
+    modal.classList.add("is-open");
+  }
+
+  function openUploadVideo() {
+    const modal = $("#res-upload-video-modal");
+    if (!modal) return;
+    closeUploadCw();
+    $("#res-upload-video-form")?.reset?.();
+    uploadVideoShare?.reset();
+    modal.hidden = false;
+    modal.classList.add("is-open");
   }
 
   const SHARE_PACK_SEED = [
@@ -938,11 +2222,88 @@
 
   function applyResShareLocks() {
     $$('#res-share-library input[name="share-to"]').forEach((el) => {
+      // 校本课允许再次进入修改分享对象 / 取消分享，不锁定
+      if (el.value === "xiaoben") {
+        el.disabled = false;
+        el.closest("label")?.classList.remove("is-locked");
+        return;
+      }
       const locked = !!resShareMarks[el.value];
       el.checked = locked;
       el.disabled = locked;
       el.closest("label")?.classList.toggle("is-locked", locked);
     });
+  }
+
+  function collectLearnerKeys(root) {
+    if (!root) return [];
+    return learnerStudentInputs(root)
+      .filter((el) => el.checked)
+      .map(learnerStudentKey)
+      .filter(Boolean);
+  }
+
+  function applyLearnerKeys(root, keys) {
+    if (!root) return;
+    const selected = new Set(Array.isArray(keys) ? keys : []);
+    learnerStudentInputs(root).forEach((input) => {
+      input.checked = selected.has(learnerStudentKey(input));
+      input.indeterminate = false;
+    });
+    syncLearnerBottomUp(root);
+  }
+
+  function captureXiaobenShareSnap() {
+    const picker = document.querySelector("#res-share-modal [data-upload-share-learner-list]");
+    const list = picker && learnerStudentInputs(picker).length ? picker : $("#res-share-learner-list");
+    resShareXiaobenSnap = {
+      shared: true,
+      mode: fileShareMode(),
+      selectedPackId: shareSelectedId || "",
+      learnerKeys: collectLearnerKeys(list),
+      placeId: resSharePlace?.placeId?.() || resShareXiaobenSnap.placeId || "",
+    };
+  }
+
+  function applyXiaobenShareSnapToUi() {
+    const mode = $("#res-share-mode");
+    const modeValue = resShareXiaobenSnap.mode === "pack" ? "pack" : "learner";
+    if (mode) mode.value = modeValue;
+    document.querySelectorAll("#res-share-modal [data-upload-share-mode]").forEach((el) => {
+      el.checked = el.value === modeValue;
+    });
+    if (!shareTree.length) resetShareTree();
+    else {
+      shareComposer = null;
+      renderShareTree();
+    }
+    shareSelectedId = resShareXiaobenSnap.selectedPackId || "";
+    if (shareSelectedId && !findShareNode(shareSelectedId)) shareSelectedId = "";
+    renderShareTree();
+    const list = $("#res-share-learner-list");
+    prepareLearnerTree(list);
+    applyLearnerKeys(list, resShareXiaobenSnap.learnerKeys);
+    updateShareLearnerCount(list);
+  }
+
+  function restoreXiaobenShareOnOpen() {
+    const xb = document.querySelector('#res-share-library input[name="share-to"][value="xiaoben"]');
+    if (!xb) return;
+    if (!resShareMarks.xiaoben) {
+      xb.checked = false;
+      return;
+    }
+    xb.checked = true;
+    applyXiaobenShareSnapToUi();
+  }
+
+  function hasXiaobenShareHistory() {
+    return !!(
+      resShareXiaobenSnap.shared ||
+      (resShareXiaobenSnap.learnerKeys || []).length ||
+      resShareXiaobenSnap.selectedPackId ||
+      resShareXiaobenSnap.mode === "pack"
+    );
   }
 
   function fileShareAppIsXiaoben() {
@@ -955,15 +2316,24 @@
 
   function fileShareLibraryFieldsVisible() {
     if (fileShareLegacyLibrary()) return true;
-    return fileShareScheme === "a" && (fileShareChecked("school") || fileShareChecked("leke"));
+    return (
+      fileShareScheme === "a" &&
+      (fileShareChecked("school") || fileShareChecked("leke") || fileShareChecked("region"))
+    );
   }
 
   function fileSharePlaceVisible() {
     return fileShareScheme === "a" && fileShareChecked("xiaoben");
   }
 
+  function fileShareMode() {
+    const radio = document.querySelector("#res-share-modal [data-upload-share-mode]:checked");
+    if (radio) return radio.value === "pack" ? "pack" : "learner";
+    return $("#res-share-mode")?.value === "pack" ? "pack" : "learner";
+  }
+
   function fileShareUsesTeacherPack() {
-    return fileSharePlaceVisible() || (fileShareScheme === "c" && fileShareAppIsXiaoben());
+    return fileShareScheme === "c" && fileShareAppIsXiaoben();
   }
 
   function syncSharePick() {
@@ -1003,8 +2373,15 @@
     return null;
   }
 
-  function placeNewPackButton(button, bar, radios, schemeB, picking) {
+  function placeNewPackButton(button, bar, radios, schemeB, picking, packSlot) {
     if (!button) return;
+    const slot = packSlot || $("#res-share-pack-slot");
+    if (schemeB && slot) {
+      if (button.parentElement !== slot) slot.appendChild(button);
+      button.hidden = false;
+      if (bar) bar.hidden = true;
+      return;
+    }
     if (schemeB) {
       if (bar && button.parentElement !== bar) bar.appendChild(button);
       if (bar) bar.hidden = false;
@@ -1026,6 +2403,8 @@
     const xiaoben = $("#res-share-xiaoben");
     const appRow = $("#res-share-app-row");
     const place = fileSharePlaceVisible();
+    const byPack = place && fileShareMode() === "pack";
+    const byLearner = place && !byPack;
     const legacyXiaoben = fileShareScheme !== "a" && fileShareAppIsXiaoben();
     const teacherLayout = fileShareUsesTeacherPack();
     const showXiaoben = place || legacyXiaoben;
@@ -1043,28 +2422,51 @@
     if (xiaoben) xiaoben.hidden = !showXiaoben;
     const picking = fileShareScheme === "b" && legacyXiaoben && shareTargetMode() === "pick";
     const shareTo = document.querySelector("#res-share-xiaoben [data-share-to-row]");
-    if (shareTo) shareTo.hidden = teacherLayout;
+    if (shareTo) shareTo.hidden = place || teacherLayout;
     const wrap = $("#res-share-tree-wrap");
-    if (wrap) wrap.hidden = !(picking || teacherLayout);
+    const uploadXb = $("#res-share-xb-upload");
+    if (uploadXb) uploadXb.hidden = !place;
+    if (wrap) wrap.hidden = place || !(picking || teacherLayout);
+    const modeRow = $("#res-share-mode-row");
+    const learnerPanel = $("#res-share-learner-panel");
+    const packSlot = $("#res-share-pack-slot");
+    const tree = $("#res-share-tree");
+    if (modeRow) modeRow.hidden = !place;
+    if (learnerPanel) learnerPanel.hidden = place || !byLearner;
+    if (packSlot) packSlot.hidden = place || !byPack;
+    if (tree) tree.hidden = place || byLearner;
+    $("#res-share-modal")?.classList.toggle("is-learner-pick", place);
+    if (byLearner) {
+      prepareLearnerTree($("#res-share-learner-list"));
+      updateShareLearnerCount();
+    }
     const labelText = document.querySelector("[data-share-tree-label]");
     const label = $("#res-share-tree-label");
-    if (labelText) labelText.textContent = place ? "校本课存放位置" : "存放位置";
+    if (labelText) labelText.textContent = place ? "校本课分享方式" : "存放位置";
     label?.classList.toggle("is-wide", place);
     placeNewPackButton(
       $("#res-share-new-pack-group"),
       document.querySelector("#res-share-xiaoben [data-share-pack-bar]"),
       document.querySelector("#res-share-xiaoben .res-share-radios"),
-      teacherLayout,
+      byPack || teacherLayout,
       picking
     );
     xiaoben?.classList.toggle("is-scheme-b", teacherLayout);
-    xiaoben?.classList.toggle("is-xb-place", place);
+    xiaoben?.classList.toggle("is-xb-place", byPack);
     const ok = $("#res-share-ok");
-    if (ok) ok.disabled = (picking || teacherLayout) && !shareSelectedId;
+    if (ok) {
+      if (place) {
+        ok.disabled = false;
+      } else if (picking || teacherLayout) {
+        ok.disabled = !shareSelectedId;
+      } else {
+        ok.disabled = false;
+      }
+    }
   }
 
-  function setFileShareScheme(scheme) {
-    fileShareScheme = scheme === "c" ? "c" : scheme === "b" ? "b" : "a";
+  function setFileShareScheme() {
+    fileShareScheme = "a";
     $$("#res-share-schemes [data-file-scheme]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.fileScheme === fileShareScheme);
     });
@@ -1106,7 +2508,7 @@
       .map(
         (file, index) => `<div class="res-file" draggable="true" data-file-dir="${shareEscape(dirId)}" data-file-index="${index}" style="padding-left:${30 + depth * 18}px" title="按住拖动调整顺序">
           <span class="res-file__grip" aria-hidden="true"></span>
-          <span class="res-file__tag res-file__tag--${shareEscape(file.type)}">${shareEscape(file.label)}</span>
+          ${resFileTypeMark(file.type, shareEscape(file.label))}
           <span class="res-file__name">${shareEscape(file.name)}</span>
         </div>`
       )
@@ -1132,13 +2534,14 @@
               </button>
             </div>`;
         const info = node.fixed ? teacherPackInfoHtml() : "";
+        const packAnchor = node.fixed ? `<span data-req-anchor="myres.teacher-pack"></span>` : "";
         const editing = shareComposer && shareComposer.editId === node.id;
         const editErr = editing && shareComposer.error ? `<p class="res-share-compose__err">请输入名称</p>` : "";
         const nameCell = editing
           ? `<div class="res-node__edit">
               ${icon}
               <input class="res-share-compose__input" type="text" value="${shareEscape(shareComposer.draft ?? node.name)}" aria-label="${
-              isPack ? "课包名称" : "目录名称"
+              isPack ? "资源包名称" : "目录名称"
             }" />
               <button type="button" class="res-share-compose__ok" data-share-compose="ok">确定</button>
               <button type="button" class="res-share-compose__cancel" data-share-compose="cancel">取消</button>
@@ -1172,6 +2575,7 @@
             }" aria-label="${node.open ? "收起" : "展开"}">${node.open ? "▾" : "▸"}</button>
             ${nameCell}
             ${editing ? "" : info}
+            ${packAnchor}
             ${editing ? "" : more}
           </div>
           ${kids}
@@ -1186,7 +2590,7 @@
     const menu = $("#res-share-float-menu");
     if (menu) menu.hidden = true;
     const creatingPack = shareComposer && shareComposer.root;
-    const composerBox = creatingPack ? renderShareComposer(0, "请输入课包名称") : "";
+    const composerBox = creatingPack ? renderShareComposer(0, "请输入资源包名称") : "";
     root.innerHTML = fileShareUsesTeacherPack()
       ? `${renderShareNodes([fileTeacherPack], 0)}${composerBox}${renderShareNodes(shareTree, 0)}`
       : `${composerBox}${renderShareNodes(shareTree, 0)}`;
@@ -1196,6 +2600,7 @@
       const end = input.value.length;
       input.setSelectionRange(end, end);
     }
+    if (window.refreshReqMarkers) window.refreshReqMarkers();
   }
 
   function resetShareTree() {
@@ -1289,12 +2694,14 @@
     const desc = document.querySelector("#res-share-confirm .res-share-confirm__desc");
     const ok = $("#res-share-confirm-ok");
     if (kind === "pack") {
-      if (title) title.textContent = "确定删除课包吗？";
-      if (desc) desc.textContent = "删除课包，将同步删除课包下面的目录和资源";
+      if (title) title.textContent = "确定删除资源包吗？";
+      if (desc) desc.textContent = "删除资源包，将同步删除资源包下面的目录和资源";
       if (ok) ok.textContent = "确定";
     } else {
-      if (title) title.textContent = "确认删除目录吗？";
-      if (desc) desc.textContent = "删除目录，将同步删除目录下的资源，学生将不可查看";
+      if (title) title.textContent = "确认删除当前目录吗？";
+      if (desc) {
+        desc.innerHTML = "删除目录，将同时删除当前目录下的资料，学生端将不可查看当前目录下的资料<br>（资料本身，仍存放在您的个人资源库里）";
+      }
       if (ok) ok.textContent = "确认";
     }
     const confirm = $("#res-share-confirm");
@@ -1306,15 +2713,40 @@
     if (!modal) return;
     const form = $("#res-share-form");
     form?.reset();
+    const learnerList = $("#res-share-learner-list");
+    $$("#res-share-learner-list input").forEach((el) => {
+      el.checked = false;
+      el.indeterminate = false;
+    });
+    prepareLearnerTree(learnerList);
+    syncLearnerBottomUp(learnerList);
+    updateShareLearnerCount(learnerList);
     const app = $("#res-share-app");
     if (app) app.value = "library";
     fileShareScheme = "a";
+    const shareMode = $("#res-share-mode");
+    if (shareMode) shareMode.value = "learner";
     $$("#res-share-schemes [data-file-scheme]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.fileScheme === "a");
     });
+    if (!shareTree.length) resetShareTree();
+    else {
+      shareComposer = null;
+      shareSelectedId = "";
+      renderShareTree();
+    }
+    resSharePlace?.reset();
     applyResShareLocks();
-    resetShareTree();
+    restoreXiaobenShareOnOpen();
     syncShareTarget();
+    resSharePlace?.sync();
+    if (fileShareChecked("xiaoben") && resShareXiaobenSnap.shared) {
+      applyLearnerKeys(
+        document.querySelector("#res-share-modal [data-upload-share-learner-list]"),
+        resShareXiaobenSnap.learnerKeys
+      );
+      resSharePlace?.sync();
+    }
     modal.hidden = false;
     modal.classList.add("is-open");
   }
@@ -1368,7 +2800,7 @@
   }
 
   function showManageSubviews() {
-    const nav = manageScope === "tc" ? state.tcNav || "lib" : state.jwNav || "lib";
+    const nav = manageScope === "tc" ? state.tcNav || "manage" : state.jwNav || "lib";
     setJiaowuNav(nav);
     if (nav === "publish") {
       setPublishStep(state.publishStep || 1);
@@ -1378,6 +2810,7 @@
       renderLearnersTable();
     }
     if (nav === "learn-data") renderLearnDataPage();
+    if (nav === "teacher-data") renderTeacherDataPage();
   }
 
   function openPcModule() {
@@ -1405,6 +2838,12 @@
   const PAD_XB_STUDENT_GRADE = "七年级";
   const PAD_XB_GRADES = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级"];
   let padXbCourseId = null;
+  let padXbTeacherInboxId = null; // 教师命名包二级页当前入口
+  let padXbPlaceDirId = null; // 教师目录下当前打开的文件夹；空表示停在老师名称这一层
+  let padXbFromTeacherInbox = false; // 从教师命名包二级页进入详情/单资源
+  let padXbStandalonePlay = false; // 单份视频播放（无选集）
+  let padXbInboxTypeFilter = "ware"; // ware | video | paper | pack
+  let padXbInboxStatusFilter = "all"; // 课件/视频: all|todo|learning|done；试卷: all|answer|grade|report
   let padXbHwStep = 0;
   let padXbHwStatus = "unsubmitted"; // unsubmitted | pending | graded
   let padXbDetailFrom = "report"; // report | hw
@@ -1412,6 +2851,8 @@
   let padXbCourseScheme = "b"; // a = 现状 | b/c = 目录优先（C 由 B 全量复制）
   let padXbBFocusId = null;
   let padXbBPlayMode = false; // 方案B/C：左侧整页视频播放
+  let padXbSearchQuery = "";
+  let padXbSearchOpen = false;
 
   function isPadXbCatalogScheme(scheme = padXbCourseScheme) {
     return scheme === "b" || scheme === "c";
@@ -1456,67 +2897,117 @@
 
   function padXbTeacherResources(subject, grade) {
     const names = {
-      语文: ["古诗词常见意象梳理", "朗读指导：静夜思", "第一单元字词检测"],
-      数学: ["正数和负数的定义", "正数和负数的应用", "正数和负数的综合检测"],
-      英语: ["Unit 1 词汇清单", "日常对话跟读", "单元听力小测"],
-      科学: ["植物的生长过程", "观察实验：种子发芽", "科学探究小测验"],
-      综合: ["校园安全须知", "主题班会微课", "综合实践记录"],
+      语文: {
+        videos: ["朗读指导：静夜思", "古诗意境赏析微课", "古诗背诵示范"],
+        wares: [
+          { title: "古诗词常见意象梳理", fileKind: "ppt" },
+          { title: "第一单元生字词表", fileKind: "word" },
+          { title: "课文朗读材料", fileKind: "pdf" },
+          { title: "诗词配图赏析", fileKind: "image" },
+        ],
+      },
+      数学: {
+        videos: ["正数和负数的应用", "数轴认识微课", "有理数运算微课"],
+        wares: [
+          { title: "正数和负数的定义", fileKind: "ppt" },
+          { title: "有理数学习笔记", fileKind: "word" },
+          { title: "数轴专题讲义", fileKind: "pdf" },
+          { title: "数轴示意图", fileKind: "image" },
+        ],
+      },
+      英语: {
+        videos: ["日常对话跟读", "Unit 1 听力精听", "发音纠错示范"],
+        wares: [
+          { title: "Unit 1 词汇清单", fileKind: "ppt" },
+          { title: "对话文本整理", fileKind: "word" },
+          { title: "单元语法讲义", fileKind: "pdf" },
+          { title: "场景配图卡", fileKind: "image" },
+        ],
+      },
+      科学: {
+        videos: ["观察实验：种子发芽", "植物生长延时摄影", "实验步骤讲解"],
+        wares: [
+          { title: "植物的生长过程", fileKind: "ppt" },
+          { title: "实验记录表", fileKind: "word" },
+          { title: "探究指南", fileKind: "pdf" },
+          { title: "实验照片", fileKind: "image" },
+        ],
+      },
+      综合: {
+        videos: ["主题班会微课", "校园安全情景剧", "实践活动回顾"],
+        wares: [
+          { title: "校园安全须知", fileKind: "ppt" },
+          { title: "实践任务单", fileKind: "word" },
+          { title: "活动手册", fileKind: "pdf" },
+          { title: "活动现场照片", fileKind: "image" },
+        ],
+      },
     };
-    const [ppt, video, paper] = names[subject] || ["课件讲义", "微课讲解", "综合检测"];
+    const pack = names[subject] || names.数学;
+    const papers = PAD_XB_TEACHER_PAPERS[subject] || PAD_XB_TEACHER_PAPERS.数学;
     const prefix = `tch-${grade}-${subject}`;
+    const videoStatuses = [
+      { status: "todo", statusLabel: "未学习" },
+      { status: "learning", statusLabel: "学习中" },
+      { status: "done", statusLabel: "已学习" },
+    ];
+    const videoMetas = ["总时长:12分06秒", "总时长:8分40秒", "总时长:10分15秒"];
+    const wareStatuses = [
+      { status: "todo", statusLabel: "未学习" },
+      { status: "learning", statusLabel: "学习中" },
+      { status: "done", statusLabel: "已学习" },
+      { status: "todo", statusLabel: "未学习" },
+    ];
+    const videos = (pack.videos || []).map((title, index) => ({
+      id: `${prefix}-video-${index}`,
+      type: "video",
+      title,
+      meta: videoMetas[index] || "总时长:8分40秒",
+      actionLabel: "去学习",
+      ...(videoStatuses[index] || videoStatuses[0]),
+    }));
+    const wares = (pack.wares || []).map((item, index) => ({
+      id: `${prefix}-ware-${index}`,
+      type: "ware",
+      standalone: true,
+      title: item.title,
+      fileKind: item.fileKind || "ppt",
+      actionLabel: "去学习",
+      ...(wareStatuses[index] || wareStatuses[0]),
+    }));
     return [
-      {
-        id: `${prefix}-ppt`,
-        type: "ware",
-        standalone: true,
-        title: ppt,
-        actionLabel: "去学习",
-      },
-      {
-        id: `${prefix}-video`,
-        type: "video",
-        title: video,
-        meta: "总时长:12分06秒",
-      },
-      {
-        id: `${prefix}-paper`,
-        type: "paper",
-        standalone: true,
-        title: paper,
-        actionLabel: "去提交",
-        actionKind: "answer",
-      },
+      ...videos,
+      ...wares,
+      ...papers.map((paper, index) => padXbTeacherPaper(prefix, index, paper)),
     ];
   }
 
-  function padXbTeacherResources(subject, grade) {
-    const names = {
-      语文: ["古诗词常见意象梳理", "朗读指导：静夜思", "第一单元字词检测"],
-      数学: ["正数和负数的定义", "正数和负数的应用", "正数和负数的综合检测"],
-      英语: ["Unit 1 词汇清单", "日常对话跟读", "单元听力小测"],
-      科学: ["植物的生长过程", "观察实验：种子发芽", "科学探究小测验"],
-      综合: ["校园安全须知", "主题班会微课", "综合实践记录"],
-    };
-    const [ppt, video] = names[subject] || ["课件讲义", "微课讲解", "综合检测"];
-    const papers = PAD_XB_TEACHER_PAPERS[subject] || PAD_XB_TEACHER_PAPERS.数学;
-    const prefix = `tch-${grade}-${subject}`;
-    return [
-      {
-        id: `${prefix}-ppt`,
-        type: "ware",
-        standalone: true,
-        title: ppt,
-        actionLabel: "去学习",
-      },
-      {
-        id: `${prefix}-video`,
-        type: "video",
-        title: video,
-        meta: "总时长:12分06秒",
-        actionLabel: "去学习",
-      },
-      ...papers.map((paper, index) => padXbTeacherPaper(prefix, index, paper)),
-    ];
+  function padXbTeacherInboxPacks(subject, grade) {
+    const courses = (PAD_XB_COURSES[subject] || []).filter(
+      (course) => (course.grade || PAD_XB_STUDENT_GRADE) === grade
+    );
+    const packs = courses.slice(0, 2).map((course) => ({
+      kind: "pack",
+      id: course.id,
+      title: course.title,
+      cover: course.cover,
+      learned: course.learned,
+      total: course.total,
+    }));
+    // 在现有数据上再补一条「已学习」资源包
+    const doneSource = courses[2] || courses[0];
+    if (doneSource) {
+      const total = Number(doneSource.total) || 8;
+      packs.push({
+        kind: "pack",
+        id: courses[2] ? doneSource.id : `${doneSource.id}-done`,
+        title: courses[2] ? doneSource.title : `${doneSource.title}·巩固复习`,
+        cover: doneSource.cover,
+        learned: total,
+        total,
+      });
+    }
+    return packs;
   }
 
   const PAD_XB_TEACHER_PAPERS = {
@@ -1556,14 +3047,14 @@
         type: "paper",
         standalone: true,
         title,
-        actionLabel: "去批改",
+        actionLabel: "去自批",
         actionKind: "grade",
         card: {
-          status: "待批改",
+          status: "待自批",
           statusTone: "muted",
           title,
           time: "提交时间: 2026年10月16日 11:01",
-          action: "去批改",
+          action: "去自批",
           actionKind: "grade",
         },
       };
@@ -1605,6 +3096,225 @@
     };
   }
 
+  function padXbPlaceFileTag(item) {
+    if (item.type === "video") return { key: "video", label: "视频" };
+    if (item.type === "paper") return { key: "paper", label: "试卷" };
+    if (item.fileKind === "word") return { key: "word", label: "Word" };
+    if (item.fileKind === "pdf") return { key: "pdf", label: "PDF" };
+    if (item.fileKind === "image") return { key: "img", label: "图片" };
+    return { key: "ppt", label: "PPT" };
+  }
+
+  function padXbPlaceFileIcon(key) {
+    const icons = {
+      ppt: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2.2" width="20" height="12.6" rx="1.6" fill="currentColor"/><rect x="4.2" y="4.3" width="7.4" height="1.7" rx=".6" fill="#fff"/><circle cx="5.1" cy="8.4" r=".7" fill="#fff"/><rect x="7" y="7.7" width="10.2" height="1.3" rx=".5" fill="#fff"/><circle cx="5.1" cy="11.4" r=".7" fill="#fff"/><rect x="7" y="10.7" width="7.2" height="1.3" rx=".5" fill="#fff"/><path d="M12 14.8v4.2M8.4 21.2h7.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`,
+      video: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13.5" height="12" rx="2.2" fill="currentColor"/><path d="M16 10.2 21.2 7.5v9L16 13.8z" fill="currentColor"/><path d="M7.6 9.5v5l4.2-2.5z" fill="#fff"/></svg>`,
+      paper: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="2.2" width="16.8" height="19.6" rx="1.8" fill="currentColor"/><rect x="6.2" y="4.6" width="11.4" height="1.7" rx=".6" fill="#fff"/><circle cx="7.5" cy="9.4" r="1.15" fill="none" stroke="#fff" stroke-width="1.15"/><circle cx="7.5" cy="9.4" r=".42" fill="#fff"/><rect x="9.8" y="8.8" width="7.4" height="1.25" rx=".5" fill="#fff"/><circle cx="7.5" cy="13.2" r="1.15" fill="none" stroke="#fff" stroke-width="1.15"/><rect x="9.8" y="12.6" width="6.2" height="1.25" rx=".5" fill="#fff" opacity=".9"/><circle cx="7.5" cy="17" r="1.15" fill="none" stroke="#fff" stroke-width="1.15"/><rect x="9.8" y="16.4" width="5" height="1.25" rx=".5" fill="#fff" opacity=".9"/></svg>`,
+      pdf: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 2.2h8.6L20.2 8.6V21.2A1.4 1.4 0 0 1 18.8 22.6H5A1.4 1.4 0 0 1 3.6 21.2V3.6A1.4 1.4 0 0 1 5 2.2z"/><path fill="#fff" d="M13.4 2.6V8.8h6.2z"/><text x="12" y="17.8" text-anchor="middle" fill="#fff" font-size="8" font-weight="700" font-family="Arial, sans-serif">PDF</text></svg>`,
+      img: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.2" fill="currentColor"/><circle cx="8.4" cy="9.2" r="1.5" fill="#fff"/><path fill="#fff" d="M5 16.4 9.2 12.6l2.6 2.2 2.2-1.8L19 16.4z"/></svg>`,
+      word: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3.2h8.1L19.2 8.2V20.6a1.2 1.2 0 0 1-1.2 1.2H6A1.2 1.2 0 0 1 4.8 20.6V4.4A1.2 1.2 0 0 1 6 3.2z"/><path fill="#fff" d="M13.8 3.6v4.8h4.8z" opacity=".9"/><rect x="8" y="11.4" width="8" height="1.4" rx=".7" fill="#fff"/><rect x="8" y="14.3" width="8" height="1.4" rx=".7" fill="#fff"/><rect x="8" y="17.2" width="5" height="1.4" rx=".7" fill="#fff"/></svg>`,
+    };
+    return icons[key] || icons.ppt;
+  }
+
+  function resFileTypeMark(type, labelHtml) {
+    const key = ["ppt", "video", "paper", "pdf", "img", "word"].includes(type) ? type : "ppt";
+    return `<span class="res-file__type res-file__type--${key}">${padXbPlaceFileIcon(key)}<span class="res-file__type-text">${labelHtml}</span></span>`;
+  }
+
+  function padXbPlaceIconKey(item) {
+    if (item?.type === "video") return "video";
+    if (item?.type === "paper") return "paper";
+    if (item?.fileKind === "word") return "word";
+    if (item?.fileKind === "pdf") return "pdf";
+    if (item?.fileKind === "image") return "img";
+    return "ppt";
+  }
+
+  function padXbCollectPlaceFiles(node) {
+    return [...(node?.files || []), ...(node?.dirs || []).flatMap(padXbCollectPlaceFiles)];
+  }
+
+  function padXbFlattenPlace(place) {
+    return padXbCollectPlaceFiles(place);
+  }
+
+  function padXbFindPlaceDir(node, id, parentId = null) {
+    for (const dir of node?.dirs || []) {
+      if (dir.id === id) return { dir, parentId };
+      const nested = padXbFindPlaceDir(dir, id, dir.id);
+      if (nested) return nested;
+    }
+    return null;
+  }
+
+  function padXbMathPlace(prefix) {
+    const papers = PAD_XB_TEACHER_PAPERS.数学;
+    return {
+      dirs: [
+        { id: `${prefix}-dir-nov`, name: "11月自主学习资料", open: false, files: [] },
+        {
+          id: `${prefix}-dir-oct`,
+          name: "10月自主学习资料",
+          open: true,
+          dirs: [
+            {
+              id: `${prefix}-dir-oct-holiday`,
+              name: "10月国庆节自主学习资料",
+              open: false,
+              files: [
+                padXbTeacherPaper(prefix, 3, { title: "一次函数专项练习", kind: "answer" }),
+                padXbTeacherPaper(prefix, 4, { title: "一次函数的应用", kind: "answer" }),
+              ],
+            },
+          ],
+          files: [
+            {
+              id: `${prefix}-ppt-pos`,
+              type: "ware",
+              standalone: true,
+              fileKind: "ppt",
+              title: "正数和负数",
+              actionLabel: "去学习",
+              status: "todo",
+              statusLabel: "未学习",
+            },
+            padXbTeacherPaper(prefix, 0, { ...papers[0], title: "正数和负数的综合练习" }),
+            padXbTeacherPaper(prefix, 1, papers[1]),
+            padXbTeacherPaper(prefix, 2, papers[2]),
+            {
+              id: `${prefix}-video-freq`,
+              type: "video",
+              title: "正数和负数的考频考点精讲",
+              meta: "总时长:12分06秒",
+              actionLabel: "去学习",
+              status: "learning",
+              statusLabel: "学习中",
+            },
+            {
+              id: `${prefix}-pdf-cmp`,
+              type: "ware",
+              standalone: true,
+              fileKind: "pdf",
+              title: "有理数的比较",
+              actionLabel: "去学习",
+              status: "todo",
+              statusLabel: "未学习",
+            },
+            {
+              id: `${prefix}-img-card`,
+              type: "ware",
+              standalone: true,
+              fileKind: "image",
+              title: "有理数知识卡片",
+              actionLabel: "去学习",
+              status: "done",
+              statusLabel: "已学习",
+            },
+            {
+              id: `${prefix}-word-know`,
+              type: "ware",
+              standalone: true,
+              fileKind: "word",
+              title: "有理数的认识",
+              actionLabel: "去学习",
+              status: "todo",
+              statusLabel: "未学习",
+            },
+          ],
+        },
+      ],
+      files: [
+        {
+          id: `${prefix}-ppt-linear`,
+          type: "ware",
+          standalone: true,
+          fileKind: "ppt",
+          title: "一次函数的应用",
+          actionLabel: "去学习",
+          status: "todo",
+          statusLabel: "未学习",
+        },
+      ],
+    };
+  }
+
+  function padXbGenericPlace(subject, grade) {
+    const prefix = `tch-${grade}-${subject}`;
+    const resources = padXbTeacherResources(subject, grade);
+    const loose = resources.find((item) => item.type === "ware");
+    const nested = resources.filter((item) => item !== loose);
+    return {
+      dirs: [
+        { id: `${prefix}-dir-nov`, name: "11月自主学习资料", open: false, files: [] },
+        { id: `${prefix}-dir-oct`, name: "10月自主学习资料", open: true, files: nested },
+      ],
+      files: loose ? [loose] : [],
+    };
+  }
+
+  function padXbPlaceLearnState(item) {
+    if (item.type === "paper") {
+      if (item.actionKind === "report") return { key: "done", label: "已学习" };
+      if (item.actionKind === "grade") return { key: "learning", label: "学习中" };
+      return { key: "todo", label: "未学习" };
+    }
+    if (item.status === "done") return { key: "done", label: "已学习" };
+    if (item.status === "learning") return { key: "learning", label: "学习中" };
+    return { key: "todo", label: "未学习" };
+  }
+
+  function renderPadXbPlaceFile(item) {
+    const tag = padXbPlaceFileTag(item);
+    const learn = padXbPlaceLearnState(item);
+    let attrs = `data-pad-inbox-ware="${escapeAttr(item.id)}"`;
+    let action = learn.key === "done" ? "去回顾" : item.actionLabel || "去学习";
+    let score = "";
+    if (item.type === "video") {
+      attrs = `data-pad-inbox-video="${escapeAttr(item.id)}"`;
+      action = learn.key === "done" ? "去回顾" : item.actionLabel || "去学习";
+    } else if (item.type === "paper") {
+      attrs = `data-pad-inbox-paper="${escapeAttr(item.actionKind || "answer")}" data-pad-inbox-item="${escapeAttr(
+        item.id
+      )}"`;
+      action = item.actionLabel || item.card?.action || "答题";
+      if (item.card?.mark) {
+        score = `<span class="xb-pad-place__score" aria-label="得分 ${escapeAttr(item.card.mark)}">${escapeAttr(
+          item.card.mark
+        )}</span>`;
+      }
+    }
+    return `<button type="button" class="xb-pad-place__file is-${learn.key}" ${attrs}>
+      <span class="xb-pad-place__type xb-pad-place__type--${tag.key}">${padXbPlaceFileIcon(tag.key)}<span class="xb-pad-place__type-text">${escapeAttr(tag.label)}</span></span>
+      <span class="xb-pad-place__main">
+        <span class="xb-pad-place__name">${escapeAttr(item.title || "")}</span>
+        <span class="xb-pad-place__status is-${learn.key}">${escapeAttr(learn.label)}</span>
+      </span>
+      ${score}
+      <span class="xb-pad-place__action">${escapeAttr(action)}</span>
+    </button>`;
+  }
+
+  function renderPadXbPlaceDir(dir) {
+    return `<button type="button" class="xb-pad-place__dir-row" data-pad-place-dir="${escapeAttr(dir.id)}">
+        <span class="xb-pad-place__folder" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M1.5 3.4A1.4 1.4 0 0 1 2.9 2h3.1l1.2 1.4H13a1.4 1.4 0 0 1 1.4 1.4v7.3A1.4 1.4 0 0 1 13 13.5H2.9a1.4 1.4 0 0 1-1.4-1.4V3.4z"/></svg>
+        </span>
+        <span class="xb-pad-place__name">${escapeAttr(dir.name || "")}</span>
+        <span class="xb-pad-place__enter" aria-hidden="true">›</span>
+      </button>`;
+  }
+
+  function renderPadXbPlace(place) {
+    const dirs = (place?.dirs || []).map(renderPadXbPlaceDir).join("");
+    const files = (place?.files || []).map(renderPadXbPlaceFile).join("");
+    return `<div class="xb-pad-place">${dirs}${files}</div>`;
+  }
+
+  function padXbTeacherPlaceTitle(course) {
+    return course?.subject && course?.title ? `${course.subject}·${course.title}` : course?.title || "教师资源";
+  }
+
   function padXbTeacherCourse(subject, grade) {
     const currentRank = PAD_XB_GRADES.indexOf(PAD_XB_STUDENT_GRADE);
     const gradeRank = PAD_XB_GRADES.indexOf(grade);
@@ -1612,18 +3322,24 @@
     const name = PAD_XB_TEACHERS[grade]?.[subject];
     if (!name) return null;
     const studied = PAD_XB_GRADES.indexOf(grade) >= PAD_XB_GRADES.indexOf("四年级");
-    const resources = padXbTeacherResources(subject, grade);
+    const prefix = `tch-${grade}-${subject}`;
+    const place = subject === "数学" ? padXbMathPlace(prefix) : padXbGenericPlace(subject, grade);
+    const resources = padXbFlattenPlace(place);
+    const learnedSingles = resources.filter((item) => item.status === "done" || item.actionKind === "report").length;
     return {
-      id: `tch-${grade}-${subject}`,
+      id: prefix,
       title: name,
       grade,
       subject,
       teacherPack: true,
       cover: "./assets/pad/covers/cover-school-2.svg",
+      place,
       resources,
-      learned: studied ? 1 : 0,
+      packs: [],
+      inbox: resources,
+      learned: studied ? learnedSingles : 0,
       total: resources.length,
-      lastLesson: studied ? resources[1].title : "",
+      lastLesson: studied ? resources.find((item) => item.type === "video")?.title || "" : "",
     };
   }
 
@@ -1805,16 +3521,396 @@
   }
 
   function hidePadXbCoursePage() {
+    $("#pad-xb-teacher-inbox")?.setAttribute("hidden", "");
     $("#pad-xb-course")?.setAttribute("hidden", "");
     $("#pad-xb-course-b")?.setAttribute("hidden", "");
     $("#pad-xb-course-c")?.setAttribute("hidden", "");
     $("#pad-xb-ware")?.setAttribute("hidden", "");
+    $("#pad-xb-video")?.setAttribute("hidden", "");
+    $("#pad-xb-video-notes")?.setAttribute("hidden", "");
     $("#pad-xb-hw")?.setAttribute("hidden", "");
     $("#pad-xb-hw-grade")?.setAttribute("hidden", "");
     $("#pad-xb-hw-report")?.setAttribute("hidden", "");
     $("#pad-xb-hw-detail")?.setAttribute("hidden", "");
     $("#pad-xb-hw-status")?.setAttribute("hidden", "");
     setPadPortrait(false);
+  }
+
+  function syncPadXbHomeSearchUI() {
+    const home = $("#pad-xb-home");
+    const bar = $("#pad-xb-search-bar");
+    const input = $("#pad-xb-search-input");
+    const clearBtn = $("#pad-xb-search-clear");
+    home?.classList.toggle("is-searching", !!padXbSearchOpen);
+    if (bar) bar.hidden = !padXbSearchOpen;
+    if (input && input.value !== padXbSearchQuery) input.value = padXbSearchQuery;
+    if (clearBtn) clearBtn.hidden = !String(padXbSearchQuery || "").trim();
+  }
+
+  function openPadXbHomeSearch() {
+    padXbSearchOpen = true;
+    syncPadXbHomeSearchUI();
+    renderPadXbCourses();
+    requestAnimationFrame(() => $("#pad-xb-search-input")?.focus());
+  }
+
+  function closePadXbHomeSearch() {
+    padXbSearchOpen = false;
+    padXbSearchQuery = "";
+    syncPadXbHomeSearchUI();
+    renderPadXbCourses();
+  }
+
+  function syncPadXbStandalonePlayUi() {
+    const standalone = !!padXbStandalonePlay;
+    ["b", "c"].forEach((key) => {
+      const episodesBtn = $(`#pad-xb-course-${key}-episodes`);
+      if (episodesBtn) episodesBtn.hidden = standalone;
+      const exitBtn = $(`#pad-xb-course-${key}-exit-play`);
+      if (exitBtn) exitBtn.hidden = standalone;
+      const playerBar = $(`#pad-xb-course-${key}-player .xb-pad-course-${key}__player-bar`);
+      if (playerBar) playerBar.hidden = standalone;
+      const metaEl = $(`#pad-xb-course-${key}-meta`);
+      if (metaEl && standalone) metaEl.hidden = true;
+    });
+    if (standalone) {
+      const item = findPadXbBItem(padXbBFocusId);
+      const titleEl = padXbSchemeEl("title");
+      if (titleEl) titleEl.textContent = item?.title || "视频播放";
+      const metaEl = padXbSchemeEl("meta");
+      if (metaEl) metaEl.hidden = true;
+    }
+  }
+
+  function padXbInboxFileKindLabel(fileKind) {
+    if (fileKind === "word") return "Word";
+    if (fileKind === "pdf") return "PDF";
+    if (fileKind === "image") return "图片";
+    if (fileKind === "ppt") return "PPT";
+    return "课件";
+  }
+
+  function padXbInboxTypeKey(item) {
+    if (item.kind === "pack") return "pack";
+    if (item.type === "video") return "video";
+    if (item.type === "paper") return "paper";
+    return "ware";
+  }
+
+  function padXbInboxStatusInfo(item) {
+    if (item.kind === "pack") {
+      const learned = Number(item.learned) || 0;
+      const total = Number(item.total) || 0;
+      if (total > 0 && learned >= total) return { key: "done", label: "已学习" };
+      if (learned > 0) return { key: "learning", label: "学习中" };
+      return { key: "todo", label: "未学习" };
+    }
+    if (item.type === "paper") {
+      if (item.actionKind === "report") return { key: "report", label: "查看报告" };
+      if (item.actionKind === "grade") return { key: "grade", label: "待自批" };
+      return { key: "answer", label: "未提交" };
+    }
+    if (item.status === "done") return { key: "done", label: item.statusLabel || "已学习" };
+    if (item.status === "learning") return { key: "learning", label: item.statusLabel || "学习中" };
+    return { key: "todo", label: item.statusLabel || "未学习" };
+  }
+
+  function padXbInboxTypeLabel(item) {
+    const key = padXbInboxTypeKey(item);
+    if (key === "pack") return "资源包";
+    if (key === "video") return "视频";
+    if (key === "paper") return "试卷";
+    return padXbInboxFileKindLabel(item.fileKind);
+  }
+
+  function padXbInboxCoverIcon(typeKey) {
+    if (typeKey === "video") {
+      return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.2v5.6l5-2.8-5-2.8z" fill="currentColor"/></svg>`;
+    }
+    if (typeKey === "paper") {
+      return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+    }
+    if (typeKey === "pack") {
+      return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 12v8M4 8.5l8 3.5 8-3.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+    }
+    return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3.5h8.2L18.5 7.8V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V5A1.5 1.5 0 0 1 6 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.2 3.6V7.5H18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  }
+
+  function padXbInboxTabDefs() {
+    return [
+      { key: "ware", label: "课件" },
+      { key: "video", label: "视频" },
+      { key: "paper", label: "试卷" },
+      { key: "pack", label: "资源包" },
+    ];
+  }
+
+  function padXbInboxIsSingleTab(typeKey = padXbInboxTypeFilter) {
+    return typeKey === "ware" || typeKey === "video" || typeKey === "paper";
+  }
+
+  function renderPadXbInboxTabs() {
+    const host = $("#pad-xb-inbox-tabs");
+    if (!host) return;
+    host.innerHTML = padXbInboxTabDefs()
+      .map((tab) => {
+        return `<button type="button" class="xb-pad-teacher-inbox__tab${
+          padXbInboxTypeFilter === tab.key ? " is-active" : ""
+        }" data-pad-inbox-tab="${tab.key}"><span class="xb-pad-teacher-inbox__tab-text">${tab.label}<span class="xb-pad-teacher-inbox__tab-line" aria-hidden="true"></span></span></button>`;
+      })
+      .join("");
+  }
+
+  function padXbInboxStatusOptions(typeKey = padXbInboxTypeFilter) {
+    if (typeKey === "paper") {
+      return [
+        { value: "all", label: "全部" },
+        { value: "answer", label: "未提交" },
+        { value: "grade", label: "待自批" },
+        { value: "report", label: "查看报告" },
+      ];
+    }
+    return [
+      { value: "all", label: "全部" },
+      { value: "todo", label: "未学习" },
+      { value: "learning", label: "学习中" },
+      { value: "done", label: "已学习" },
+    ];
+  }
+
+  function syncPadXbInboxToolbar() {
+    const toolbar = $("#pad-xb-inbox-toolbar");
+    const select = $("#pad-xb-inbox-status");
+    const labelEl = $(".xb-pad-teacher-inbox__status-label");
+    const showStatus = padXbInboxIsSingleTab();
+    if (toolbar) toolbar.hidden = !showStatus;
+    if (!showStatus) return;
+    const isPaper = padXbInboxTypeFilter === "paper";
+    if (labelEl) labelEl.textContent = isPaper ? "试卷状态" : "学习状态";
+    if (select) {
+      select.setAttribute("aria-label", isPaper ? "试卷状态筛选" : "学习状态筛选");
+      const options = padXbInboxStatusOptions();
+      const allowed = new Set(options.map((opt) => opt.value));
+      if (!allowed.has(padXbInboxStatusFilter)) padXbInboxStatusFilter = "all";
+      select.innerHTML = options
+        .map(
+          (opt) =>
+            `<option value="${escapeAttr(opt.value)}"${
+              padXbInboxStatusFilter === opt.value ? " selected" : ""
+            }>${escapeAttr(opt.label)}</option>`
+        )
+        .join("");
+    }
+  }
+
+  function filterPadXbInboxItems(items) {
+    return (items || []).filter((item) => {
+      const typeKey = padXbInboxTypeKey(item);
+      if (typeKey !== padXbInboxTypeFilter) return false;
+      if (padXbInboxIsSingleTab() && padXbInboxStatusFilter !== "all") {
+        const status = padXbInboxStatusInfo(item);
+        if (status.key !== padXbInboxStatusFilter) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderPadXbInboxItem(item) {
+    const typeKey = padXbInboxTypeKey(item);
+    const typeLabel = padXbInboxTypeLabel(item);
+    const status = padXbInboxStatusInfo(item);
+    const statusHtml = `<span class="xb-pad-inbox-card__status is-${escapeAttr(status.key)}">${escapeAttr(
+      status.label
+    )}</span>`;
+
+    if (item.kind === "pack") {
+      const ratio =
+        item.total > 0 ? Math.min(100, Math.round((item.learned / item.total) * 100)) : 0;
+      const packAction = status.key === "done" ? "去回顾" : "进入学习";
+      return `<button type="button" class="xb-pad-inbox-card" data-pad-inbox-pack="${escapeAttr(item.id)}">
+        <div class="xb-pad-inbox-card__cover is-pack">
+          <img class="xb-pad-inbox-card__cover-img" src="${escapeAttr(
+            item.cover || "./assets/pad/covers/cover-school-1.svg"
+          )}" alt="" />
+          <span class="xb-pad-inbox-card__type">${escapeAttr(typeLabel)}</span>
+          ${statusHtml}
+        </div>
+        <div class="xb-pad-inbox-card__body">
+          <div class="xb-pad-inbox-card__title">${escapeAttr(item.title || "")}</div>
+          <div class="xb-pad-inbox-card__meta">
+            <span>已学 ${item.learned || 0}/${item.total || 0} 份</span>
+            <span class="xb-pad-inbox-card__action">${packAction}</span>
+          </div>
+          <span class="xb-pad-inbox-card__bar" aria-hidden="true"><span style="width:${ratio}%"></span></span>
+        </div>
+      </button>`;
+    }
+
+    let attrs = `data-pad-inbox-ware="${escapeAttr(item.id)}"`;
+    let action = item.actionLabel || "去学习";
+    let meta = padXbInboxFileKindLabel(item.fileKind);
+    let badgeHtml = statusHtml;
+    if (item.type === "ware" && status.key === "done") {
+      action = "去回顾";
+    } else if (item.type === "video") {
+      attrs = `data-pad-inbox-video="${escapeAttr(item.id)}"`;
+      meta = item.meta || "视频资源";
+      action = status.key === "done" ? "去回顾" : item.actionLabel || "去学习";
+    } else if (item.type === "paper") {
+      const data = item.card || {};
+      attrs = `data-pad-inbox-paper="${escapeAttr(item.actionKind || "answer")}" data-pad-inbox-item="${escapeAttr(
+        item.id
+      )}"`;
+      action = item.actionLabel || data.action || "答题";
+      // 试卷不用「未学习/学习中/已学习」角标；已批改改显示红色手写分
+      if (data.mark) {
+        badgeHtml = `<span class="xb-pad-inbox-card__score" aria-label="得分 ${escapeAttr(data.mark)}">
+          <span class="xb-pad-inbox-card__score-text">${escapeAttr(data.mark)}</span>
+          <svg class="xb-pad-inbox-card__score-lines" viewBox="0 0 72 14" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M1.5 3.2 C18 1.4, 36 2.6, 52 4.1 C58 4.7, 66 3.2, 70.5 2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M4 9.6 C20 8.1, 38 9.4, 54 10.8 C60 11.3, 65 10.2, 68.5 9.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>`;
+        meta = data.time || "试卷资源";
+      } else {
+        badgeHtml = "";
+        meta = data.status || data.time || "试卷资源";
+      }
+    }
+
+    return `<button type="button" class="xb-pad-inbox-card" ${attrs}>
+      <div class="xb-pad-inbox-card__cover is-${escapeAttr(typeKey)}">
+        <span class="xb-pad-inbox-card__cover-mark">${padXbInboxCoverIcon(typeKey)}</span>
+        <span class="xb-pad-inbox-card__type">${escapeAttr(typeLabel)}</span>
+        ${badgeHtml}
+      </div>
+      <div class="xb-pad-inbox-card__body">
+        <div class="xb-pad-inbox-card__title">${escapeAttr(item.title || "")}</div>
+        <div class="xb-pad-inbox-card__meta">
+          <span>${escapeAttr(meta)}</span>
+          <span class="xb-pad-inbox-card__action">${escapeAttr(action)}</span>
+        </div>
+      </div>
+    </button>`;
+  }
+
+  function renderPadXbTeacherInbox() {
+    const course = findPadXbCourse(padXbTeacherInboxId);
+    const listEl = $("#pad-xb-teacher-inbox-list");
+    const emptyEl = $("#pad-xb-teacher-inbox-empty");
+    const titleEl = $("#pad-xb-teacher-inbox-title");
+    const place = course?.place;
+    const found = padXbPlaceDirId ? padXbFindPlaceDir(place, padXbPlaceDirId) : null;
+    const dir = found?.dir || null;
+    if (padXbPlaceDirId && !dir) padXbPlaceDirId = null;
+    if (titleEl) titleEl.textContent = dir ? dir.name || "文件夹" : padXbTeacherPlaceTitle(course);
+    const head = document.querySelector("#pad-xb-teacher-inbox .xb-pad-teacher-inbox__sheet-head");
+    if (head) head.hidden = true;
+    if (!listEl) return;
+    listEl.classList.add("is-place");
+    const emptyText = emptyEl?.querySelector("p");
+    if (dir) {
+      const hasRows = (dir.dirs || []).length || (dir.files || []).length;
+      if (!hasRows) {
+        listEl.innerHTML = "";
+        if (emptyText) emptyText.textContent = "暂无资料";
+        if (emptyEl) emptyEl.hidden = false;
+        return;
+      }
+      if (emptyEl) emptyEl.hidden = true;
+      listEl.innerHTML = renderPadXbPlace(dir);
+      return;
+    }
+    const hasRows = (place?.dirs || []).length || (place?.files || []).length;
+    if (!hasRows) {
+      listEl.innerHTML = "";
+      if (emptyText) emptyText.textContent = "暂无符合条件的资源";
+      if (emptyEl) emptyEl.hidden = false;
+      return;
+    }
+    if (emptyEl) emptyEl.hidden = true;
+    listEl.innerHTML = renderPadXbPlace(place);
+  }
+
+  function openPadXbTeacherInbox(courseId, options = {}) {
+    const course = findPadXbCourse(courseId);
+    if (!course?.teacherPack) {
+      showToast("未找到教师资源包");
+      return;
+    }
+    padXbTeacherInboxId = course.id;
+    if (options.root) padXbPlaceDirId = null;
+    padXbFromTeacherInbox = true;
+    padXbStandalonePlay = false;
+    padXbCourseId = course.id;
+    state.padPage = "teacher-inbox";
+    $("#pad-home")?.setAttribute("hidden", "");
+    $("#pad-inner-placeholder")?.setAttribute("hidden", "");
+    $("#pad-xb-home")?.setAttribute("hidden", "");
+    hidePadXbCoursePage();
+    setPadPortrait(false);
+    $("#pad-inner")?.classList.add("is-active");
+    renderPadXbTeacherInbox();
+    $("#pad-xb-teacher-inbox")?.removeAttribute("hidden");
+    syncPadXbStandalonePlayUi();
+    schedulePersist();
+  }
+
+  function backPadXbTeacherInbox() {
+    if (padXbPlaceDirId) {
+      const course = findPadXbCourse(padXbTeacherInboxId);
+      const found = padXbFindPlaceDir(course?.place, padXbPlaceDirId);
+      padXbPlaceDirId = found?.parentId || null;
+      renderPadXbTeacherInbox();
+      schedulePersist();
+      return;
+    }
+    padXbTeacherInboxId = null;
+    padXbPlaceDirId = null;
+    padXbFromTeacherInbox = false;
+    padXbStandalonePlay = false;
+    syncPadXbStandalonePlayUi();
+    openPadModule("xiaoben");
+  }
+
+  function returnPadXbToTeacherInboxOrCourse(tab) {
+    const course = findPadXbCourse(padXbCourseId);
+    if (padXbFromTeacherInbox && padXbTeacherInboxId && course?.teacherPack) {
+      openPadXbTeacherInbox(padXbTeacherInboxId);
+      return;
+    }
+    if (padXbCourseId) {
+      openPadXbCourse(padXbCourseId, {
+        tab: tab || (isPadXbCatalogScheme() ? "notes" : "notes"),
+        fromTeacherInbox: padXbFromTeacherInbox,
+        teacherInboxId: padXbTeacherInboxId,
+        allowTeacherCatalog: !!course?.teacherPack,
+      });
+      return;
+    }
+    openPadModule("xiaoben");
+  }
+
+  function openPadXbStandaloneFromInbox(itemId, kind, paperKind = "answer") {
+    if (!padXbTeacherInboxId) return;
+    padXbFromTeacherInbox = true;
+    padXbCourseId = padXbTeacherInboxId;
+    padXbBFocusId = itemId;
+    if (kind === "video") {
+      padXbStandalonePlay = true;
+      padXbBPlayMode = true;
+      openPadXbVideoPlay();
+      return;
+    }
+    padXbStandalonePlay = false;
+    syncPadXbStandalonePlayUi();
+    if (kind === "ware") {
+      openPadXbCourseware();
+      return;
+    }
+    if (kind === "paper") {
+      handlePadXbHwCardAction(paperKind || "answer");
+    }
   }
 
   function syncPadSchemeSwitchUI() {
@@ -1839,6 +3935,8 @@
 
   function hidePadXbOverlayPages() {
     $("#pad-xb-ware")?.setAttribute("hidden", "");
+    $("#pad-xb-video")?.setAttribute("hidden", "");
+    $("#pad-xb-video-notes")?.setAttribute("hidden", "");
     $("#pad-xb-hw")?.setAttribute("hidden", "");
     $("#pad-xb-hw-grade")?.setAttribute("hidden", "");
     $("#pad-xb-hw-report")?.setAttribute("hidden", "");
@@ -1878,6 +3976,11 @@
   function showPadHome() {
     state.padPage = "home";
     padXbCourseId = null;
+    padXbTeacherInboxId = null;
+    padXbPlaceDirId = null;
+    padXbFromTeacherInbox = false;
+    padXbStandalonePlay = false;
+    syncPadXbStandalonePlayUi();
     $("#pad-inner")?.classList.remove("is-active");
     $("#pad-xb-home")?.setAttribute("hidden", "");
     hidePadXbCoursePage();
@@ -1907,14 +4010,29 @@
   function renderPadXbCourses() {
     const grid = $("#pad-xb-course-grid");
     const empty = $("#pad-xb-empty");
-    const list = padXbCoursesFor(padXbSubject, padXbGrade);
+    const query = String(padXbSearchQuery || "").trim().toLowerCase();
+    let list = padXbCoursesFor(padXbSubject, padXbGrade);
+    if (padXbSearchOpen && query) {
+      list = list.filter((course) => String(course.title || "").toLowerCase().includes(query));
+    }
     if (!grid) return;
     if (!list.length) {
       grid.innerHTML = "";
-      if (empty) empty.hidden = false;
+      if (empty) {
+        empty.hidden = false;
+        const tip = empty.querySelector("p");
+        if (tip) {
+          tip.textContent =
+            padXbSearchOpen && query ? "未找到相关资源包" : "本学科暂无已发放的校本课";
+        }
+      }
       return;
     }
-    if (empty) empty.hidden = true;
+    if (empty) {
+      empty.hidden = true;
+      const tip = empty.querySelector("p");
+      if (tip) tip.textContent = "本学科暂无已发放的校本课";
+    }
     grid.innerHTML = list
       .map((course, index) => {
         const ratio =
@@ -1944,7 +4062,7 @@
             <div class="xb-pad-course__progress">
               <span class="xb-pad-course__progress-text">已学：${course.learned}/${
           course.total
-        }节</span>
+        } 份</span>
               <span class="xb-pad-course__bar"><span class="xb-pad-course__bar-fill" style="width:${ratio}%"></span></span>
             </div>
           </div>
@@ -1955,6 +4073,7 @@
 
   function renderPadXbHome() {
     syncPadXbGradeSelect();
+    syncPadXbHomeSearchUI();
     renderPadXbSubjects();
     renderPadXbCourses();
   }
@@ -1980,6 +4099,17 @@
   function openPadModule(kind) {
     state.padPage = kind;
     padXbCourseId = null;
+    if (kind !== "teacher-inbox") {
+      padXbTeacherInboxId = null;
+      padXbPlaceDirId = null;
+      padXbFromTeacherInbox = false;
+      padXbStandalonePlay = false;
+      syncPadXbStandalonePlayUi();
+    }
+    if (kind !== "xiaoben") {
+      padXbSearchOpen = false;
+      padXbSearchQuery = "";
+    }
     resetPadXbHomeworkState();
     $("#pad-home")?.setAttribute("hidden", "");
     const inner = $("#pad-inner");
@@ -2002,7 +4132,7 @@
     placeholder?.removeAttribute("hidden");
     $("#pad-inner-title").textContent = "精选资源";
     $("#pad-inner-desc").textContent =
-      "由原「课程中心」改名。小节/章节等内容结构不变，本迭代主要为入口更名。";
+      "由原「资源中心」改名。小节/章节等内容结构不变，本迭代主要为入口更名。";
     schedulePersist();
   }
 
@@ -2265,19 +4395,6 @@
     return found;
   }
 
-  function findPadXbBResumeVideo() {
-    let learning = null;
-    let done = null;
-    let first = null;
-    walkPadXbBItems((item) => {
-      if (item.type !== "video") return;
-      if (!first) first = item;
-      if (!learning && item.status === "learning") learning = item;
-      if (!done && item.status === "done") done = item;
-    });
-    return learning || done || first;
-  }
-
   function isPadXbSchemeC() {
     return padXbCourseScheme === "c";
   }
@@ -2373,10 +4490,9 @@
     return `<div class="xb-pad-course-b__item xb-pad-course-b__item--${variant} xb-pad-course-b__paper${current}" data-pad-b-item="${escapeAttr(
       item.id
     )}"${cAttrs}>
-      ${renderPadXbBTypeIcon("paper", { prominent: isStandalone })}
+      ${renderPadXbBTypeIcon(item, { prominent: isStandalone })}
       <div class="xb-pad-course-b__item-main">
         <div class="xb-pad-course-b__item-row">
-          ${isStandalone ? renderPadXbBTypeTag("paper") : ""}
           <span class="xb-pad-course-b__item-name">${escapeAttr(item.title || data.title || "")}</span>
           ${nameMeta}
         </div>
@@ -2403,47 +4519,12 @@
     return `<span class="${badgeClass}">${escapeAttr(statusLabel)}</span>`;
   }
 
-  function renderPadXbBTypeTag(type) {
-    if (type === "paper") {
-      return `<span class="xb-pad-course-b__type-tag xb-pad-course-b__type-tag--paper">试卷</span>`;
-    }
-    if (type === "ware") {
-      return `<span class="xb-pad-course-b__type-tag xb-pad-course-b__type-tag--ware">课件</span>`;
-    }
-    if (type === "video") {
-      return `<span class="xb-pad-course-b__type-tag xb-pad-course-b__type-tag--video">视频</span>`;
-    }
-    return "";
-  }
-
-  function renderPadXbBTypeIcon(type, options = {}) {
+  function renderPadXbBTypeIcon(item, options = {}) {
+    const source = typeof item === "string" ? { type: item } : item || {};
+    const key = padXbPlaceIconKey(source);
     const prominent = !!options.prominent;
-    const wrapClass = `xb-pad-course-b__ico xb-pad-course-b__ico--${type}${
-      prominent ? " is-prominent" : ""
-    }`;
-    if (type === "paper") {
-      return `<span class="${wrapClass}" aria-hidden="true" title="试卷">
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
-          <rect x="4" y="2.5" width="12" height="15" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-          <path d="M7 7h6M7 10.5h6M7 14h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-        </svg>
-      </span>`;
-    }
-    if (type === "ware") {
-      return `<span class="${wrapClass}" aria-hidden="true" title="课件">
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
-          <path d="M5 2.5h7.2L15.5 5.8V17a1.2 1.2 0 0 1-1.2 1.2H5A1.2 1.2 0 0 1 3.8 17V3.7A1.2 1.2 0 0 1 5 2.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-          <path d="M12.1 2.6V5.5h2.9" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-          <text x="9.6" y="13.4" text-anchor="middle" fill="currentColor" font-size="4.8" font-weight="700" font-family="Arial,Helvetica,sans-serif">PPT</text>
-        </svg>
-      </span>`;
-    }
-    return `<span class="${wrapClass}" aria-hidden="true" title="视频">
-      <svg viewBox="0 0 20 20" width="18" height="18" fill="none">
-        <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.4"/>
-        <path d="M8.5 8v4.5l4-2.25L8.5 8z" fill="currentColor"/>
-      </svg>
-    </span>`;
+    const wrapClass = `xb-pad-course-b__ico xb-pad-course-b__ico--${key}${prominent ? " is-prominent" : ""}`;
+    return `<span class="${wrapClass}" aria-hidden="true">${padXbPlaceFileIcon(key)}</span>`;
   }
 
   /** 视频课时：整卡外框；上视频标题，下分隔后放配套资源 */
@@ -2460,7 +4541,7 @@
       <button type="button" class="xb-pad-course-b__item xb-pad-course-b__item--lesson${videoCurrent}" data-pad-b-open-video="${escapeAttr(
         item.id
       )}">
-        ${renderPadXbBTypeIcon("video")}
+        ${renderPadXbBTypeIcon(item)}
         <div class="xb-pad-course-b__item-main">
           <div class="xb-pad-course-b__item-row">
             ${isPadXbSchemeC() ? "" : statusNearName}
@@ -2483,7 +4564,7 @@
     return `<button type="button" class="xb-pad-course-b__item xb-pad-course-b__item--attach" data-pad-b-open-ware="${escapeAttr(
       item.id
     )}">
-      ${renderPadXbBTypeIcon("ware")}
+      ${renderPadXbBTypeIcon(item)}
       <div class="xb-pad-course-b__item-main">
         <div class="xb-pad-course-b__item-row">
           <span class="xb-pad-course-b__item-name">${escapeAttr(item.title || "")}</span>
@@ -2502,10 +4583,9 @@
     return `<button type="button" class="xb-pad-course-b__item xb-pad-course-b__item--standalone" data-pad-b-open-ware="${escapeAttr(
       item.id
     )}">
-      ${renderPadXbBTypeIcon("ware", { prominent: true })}
+      ${renderPadXbBTypeIcon(item, { prominent: true })}
       <div class="xb-pad-course-b__item-main">
         <div class="xb-pad-course-b__item-row">
-          ${renderPadXbBTypeTag("ware")}
           <span class="xb-pad-course-b__item-name">${escapeAttr(item.title || "")}</span>
           ${nameMeta}
         </div>
@@ -2551,13 +4631,27 @@
   }
 
   function exitPadXbBVideoPlay() {
+    if (padXbStandalonePlay && padXbFromTeacherInbox && padXbTeacherInboxId) {
+      padXbBPlayMode = false;
+      padXbStandalonePlay = false;
+      setPadXbBEpisodeSheet(false);
+      const exitBtn = padXbSchemeEl("exit-play");
+      if (exitBtn) exitBtn.textContent = "返回目录";
+      syncPadXbStandalonePlayUi();
+      openPadXbTeacherInbox(padXbTeacherInboxId);
+      return;
+    }
     padXbBPlayMode = false;
+    padXbStandalonePlay = false;
     setPadXbBEpisodeSheet(false);
     const browse = padXbSchemeEl("browse");
     const player = padXbSchemeEl("player");
     if (browse) browse.hidden = false;
     if (player) player.hidden = true;
     padXbSchemeEl("main")?.classList.remove("is-playing");
+    const exitBtn = padXbSchemeEl("exit-play");
+    if (exitBtn) exitBtn.textContent = "返回目录";
+    syncPadXbStandalonePlayUi();
     renderPadXbBCatalog();
     schedulePersist();
   }
@@ -2568,17 +4662,7 @@
     padXbBFocusId = item.id;
     padXbBPlayMode = true;
     setPadXbBEpisodeSheet(false);
-    const browse = padXbSchemeEl("browse");
-    const player = padXbSchemeEl("player");
-    const titleEl = padXbSchemeEl("player-title");
-    const subEl = padXbSchemeEl("player-sub");
-    if (browse) browse.hidden = true;
-    if (player) player.hidden = false;
-    padXbSchemeEl("main")?.classList.add("is-playing");
-    if (titleEl) titleEl.textContent = item.title || "视频播放";
-    if (subEl) subEl.innerHTML = item.metaHtml || escapeAttr(item.meta || "");
-    renderPadXbBCatalog();
-    schedulePersist();
+    openPadXbVideoPlay();
   }
 
   function padXbCourseDetailTitle(course) {
@@ -2588,18 +4672,10 @@
 
   function renderPadXbCoursePageB(course) {
     const title = padXbCourseDetailTitle(course);
-    const lastLesson = course?.lastLesson || "第2节 一次函数在实际生活中的应用";
     const titleEl = padXbSchemeEl("title");
     const metaEl = padXbSchemeEl("meta");
-    const lastEl = padXbSchemeEl("last");
     if (titleEl) titleEl.textContent = title;
     if (metaEl) metaEl.hidden = true;
-    const resume = padXbSchemeEl("resume");
-    const showRecent = !course?.teacherPack || !!course.lastLesson;
-    if (resume) resume.hidden = !showRecent;
-    if (lastEl && showRecent) {
-      lastEl.textContent = `最近学习到：${course?.teacherPack ? course.lastLesson : lastLesson}`;
-    }
     if (padXbBFocusId && !findPadXbBItem(padXbBFocusId)) padXbBFocusId = null;
     padXbBPlayMode = false;
     setPadXbBEpisodeSheet(false);
@@ -2810,21 +4886,36 @@
       padXbCourseId = fallback.id;
       return true;
     }
-    showToast("未找到课程");
+    showToast("未找到资源");
     return false;
   }
 
   function openPadXbCourse(courseId, options = {}) {
     const course = findPadXbCourse(courseId);
     if (!course) {
-      showToast("未找到课程");
+      showToast("未找到资源");
+      return;
+    }
+    if (course.teacherPack && !options.allowTeacherCatalog) {
+      openPadXbTeacherInbox(course.id, { root: true });
       return;
     }
     padXbCourseId = course.id;
+    if (options.fromTeacherInbox) {
+      padXbFromTeacherInbox = true;
+      padXbTeacherInboxId = options.teacherInboxId || padXbTeacherInboxId || null;
+    } else {
+      padXbFromTeacherInbox = false;
+      padXbTeacherInboxId = null;
+      padXbPlaceDirId = null;
+    }
+    padXbStandalonePlay = false;
+    syncPadXbStandalonePlayUi();
     state.padPage = "course-detail";
     $("#pad-home")?.setAttribute("hidden", "");
     $("#pad-inner-placeholder")?.setAttribute("hidden", "");
     $("#pad-xb-home")?.setAttribute("hidden", "");
+    $("#pad-xb-teacher-inbox")?.setAttribute("hidden", "");
     hidePadXbOverlayPages();
     setPadPortrait(false);
     const inner = $("#pad-inner");
@@ -2884,11 +4975,56 @@
   }
 
   function backPadXbCourseware() {
+    returnPadXbToTeacherInboxOrCourse(isPadXbCatalogScheme() ? "notes" : "ware");
+  }
+
+  function openPadXbVideoPlay() {
+    if (!preparePadXbInnerPage("course-video", false)) return;
+    const page = $("#pad-xb-video");
+    const img = page?.querySelector(".xb-pad-ware-page__img");
+    const hit = findPadXbBItem(padXbBFocusId);
+    if (img) img.alt = hit?.title || "视频播放";
+    page?.removeAttribute("hidden");
+    schedulePersist();
+  }
+
+  function backPadXbVideoPlay() {
+    $("#pad-xb-video")?.setAttribute("hidden", "");
+    $("#pad-xb-video-notes")?.setAttribute("hidden", "");
+    if (padXbStandalonePlay && padXbFromTeacherInbox && padXbTeacherInboxId) {
+      padXbStandalonePlay = false;
+      padXbBPlayMode = false;
+      syncPadXbStandalonePlayUi();
+      openPadXbTeacherInbox(padXbTeacherInboxId);
+      return;
+    }
+    padXbStandalonePlay = false;
+    padXbBPlayMode = false;
+    syncPadXbStandalonePlayUi();
     if (padXbCourseId) {
-      openPadXbCourse(padXbCourseId, { tab: isPadXbCatalogScheme() ? "notes" : "ware" });
+      openPadXbCourse(padXbCourseId, {
+        fromTeacherInbox: padXbFromTeacherInbox,
+        teacherInboxId: padXbTeacherInboxId,
+        allowTeacherCatalog: true,
+      });
       return;
     }
     openPadModule("xiaoben");
+  }
+
+  function openPadXbVideoNotes() {
+    if (!preparePadXbInnerPage("course-video-notes", false)) return;
+    const page = $("#pad-xb-video-notes");
+    const img = page?.querySelector(".xb-pad-ware-page__img");
+    const hit = findPadXbBItem(padXbBFocusId);
+    if (img) img.alt = `${hit?.title || "视频"} · 笔记`;
+    page?.removeAttribute("hidden");
+    schedulePersist();
+  }
+
+  function backPadXbVideoNotes() {
+    $("#pad-xb-video-notes")?.setAttribute("hidden", "");
+    openPadXbVideoPlay();
   }
 
   function renderPadXbHwCard() {
@@ -2980,11 +5116,7 @@
     if (isPadXbCatalogScheme()) {
       renderPadXbBCatalog();
     }
-    if (padXbCourseId) {
-      openPadXbCourse(padXbCourseId, { tab: isPadXbCatalogScheme() ? "notes" : "hw" });
-      return;
-    }
-    openPadModule("xiaoben");
+    returnPadXbToTeacherInboxOrCourse(isPadXbCatalogScheme() ? "notes" : "hw");
   }
 
   function backPadXbHomework() {
@@ -3052,6 +5184,75 @@
   function getPadXbWareHotspot(x, y) {
     if (y <= 0.12 && x <= 0.12) return "back";
     return null;
+  }
+
+  function getPadXbVideoHotspot(x, y) {
+    if (y <= 0.12 && x <= 0.1) return "back";
+    if (y <= 0.12 && x >= 0.78) return "notes";
+    return null;
+  }
+
+  function getPadXbVideoNotesHotspot(x, y) {
+    if (y <= 0.12 && x <= 0.12) return "back";
+    if (y >= 0.06 && y <= 0.16 && x >= 0.92) return "close";
+    return null;
+  }
+
+  function handlePadXbVideoClick(e) {
+    if (e.target.closest("#pad-xb-video-back")) {
+      backPadXbVideoPlay();
+      return;
+    }
+    if (e.target.closest("#pad-xb-video-notes-btn")) {
+      openPadXbVideoNotes();
+      return;
+    }
+    const page = $("#pad-xb-video");
+    const pos = padImgPagePos(page, e);
+    if (!pos) return;
+    const hit = getPadXbVideoHotspot(pos.x, pos.y);
+    if (hit === "back") backPadXbVideoPlay();
+    else if (hit === "notes") openPadXbVideoNotes();
+  }
+
+  function handlePadXbVideoMove(e) {
+    const page = $("#pad-xb-video");
+    if (e.target.closest("#pad-xb-video-back") || e.target.closest("#pad-xb-video-notes-btn")) {
+      setPadImgPageCursor(page, true);
+      return;
+    }
+    const pos = padImgPagePos(page, e);
+    if (!pos) {
+      setPadImgPageCursor(page, false);
+      return;
+    }
+    setPadImgPageCursor(page, !!getPadXbVideoHotspot(pos.x, pos.y));
+  }
+
+  function handlePadXbVideoNotesClick(e) {
+    if (e.target.closest("#pad-xb-video-notes-back") || e.target.closest("#pad-xb-video-notes-close")) {
+      backPadXbVideoNotes();
+      return;
+    }
+    const page = $("#pad-xb-video-notes");
+    const pos = padImgPagePos(page, e);
+    if (!pos) return;
+    const hit = getPadXbVideoNotesHotspot(pos.x, pos.y);
+    if (hit === "back" || hit === "close") backPadXbVideoNotes();
+  }
+
+  function handlePadXbVideoNotesMove(e) {
+    const page = $("#pad-xb-video-notes");
+    if (e.target.closest("#pad-xb-video-notes-back") || e.target.closest("#pad-xb-video-notes-close")) {
+      setPadImgPageCursor(page, true);
+      return;
+    }
+    const pos = padImgPagePos(page, e);
+    if (!pos) {
+      setPadImgPageCursor(page, false);
+      return;
+    }
+    setPadImgPageCursor(page, !!getPadXbVideoNotesHotspot(pos.x, pos.y));
   }
 
   function handlePadXbHwPageClick(e) {
@@ -3159,6 +5360,7 @@
     $("#pad-home")?.setAttribute("hidden", "");
     $("#pad-inner-placeholder")?.setAttribute("hidden", "");
     $("#pad-xb-home")?.setAttribute("hidden", "");
+    $("#pad-xb-teacher-inbox")?.setAttribute("hidden", "");
     $("#pad-xb-course")?.setAttribute("hidden", "");
     $("#pad-xb-course-b")?.setAttribute("hidden", "");
     $("#pad-xb-course-c")?.setAttribute("hidden", "");
@@ -3316,6 +5518,10 @@
       exitPadXbBVideoPlay();
       return;
     }
+    if (padXbFromTeacherInbox && padXbTeacherInboxId) {
+      openPadXbTeacherInbox(padXbTeacherInboxId);
+      return;
+    }
     openPadModule("xiaoben");
   }
 
@@ -3344,8 +5550,24 @@
       openPadXbCourseware();
       return;
     }
+    if (state.padPage === "course-video-notes" && padXbCourseId) {
+      openPadXbVideoNotes();
+      return;
+    }
+    if (state.padPage === "course-video" && padXbCourseId) {
+      openPadXbVideoPlay();
+      return;
+    }
     if (state.padPage === "course-detail" && padXbCourseId) {
-      openPadXbCourse(padXbCourseId);
+      openPadXbCourse(padXbCourseId, {
+        fromTeacherInbox: padXbFromTeacherInbox,
+        teacherInboxId: padXbTeacherInboxId,
+        allowTeacherCatalog: true,
+      });
+      return;
+    }
+    if (state.padPage === "teacher-inbox" && padXbTeacherInboxId) {
+      openPadXbTeacherInbox(padXbTeacherInboxId);
       return;
     }
     if (state.padPage === "xiaoben" || state.padPage === "jingxuan") {
@@ -3367,7 +5589,7 @@
         {
           id: "pc-teacher-lib",
           src: "./assets/ref/pc-teacher-course-list.png",
-          caption: "原教师端课程列表",
+          caption: "原教师端资源列表",
           changes: [
             { text: "左上角的 icon 和名称需要进行更换；", kind: "rename" },
             { text: "左侧的导航栏去掉；", kind: "remove" },
@@ -3396,7 +5618,7 @@
               kind: "rename",
             },
             {
-              text: "审核不通过的数据，下拉选项里需要有【编辑】按钮；点击后弹出的弹窗与首次添加该条课程数据时点击【编辑】的弹窗一致，支持编辑视频名称、学段学科、资源分组。",
+              text: "审核不通过的数据，下拉选项里需要有【编辑】按钮；点击后弹出的弹窗与首次添加该条资源数据时点击【编辑】的弹窗一致，支持编辑视频名称、学段学科、资源分组。",
               kind: "add",
             },
           ],
@@ -3414,16 +5636,16 @@
           changes: [
             { text: "左上角的 icon 和名称需要与教师端一致进行更换；", kind: "rename" },
             {
-              text: "左侧导航仅保留「点播库」「课程管理」，并分别改名为「课程库」「课程管理」；",
+              text: "左侧导航仅保留「点播库」「资源管理」，并分别改名为「资源库」「资源管理」；",
               kind: "rename",
             },
             {
-              text: "课程库详情页改动",
+              text: "资源库详情页改动",
               children: [
                 { text: "右侧面板左上角的【点播库】文案去掉；", kind: "remove" },
                 { text: "审核通过的数据，原来的【打包】操作按钮去掉；", kind: "remove" },
                 {
-                  text: "审核不通过的数据，下拉选项里需要有【编辑】按钮；点击后弹出的弹窗与首次添加该条课程数据时点击【编辑】的弹窗一致，支持编辑视频名称、学段学科、资源分组。",
+                  text: "审核不通过的数据，下拉选项里需要有【编辑】按钮；点击后弹出的弹窗与首次添加该条资源数据时点击【编辑】的弹窗一致，支持编辑视频名称、学段学科、资源分组。",
                   kind: "add",
                 },
                 "其余能力和教务身份原来在点播库tab栏的能力全部保持一致。",
@@ -3436,19 +5658,19 @@
           src: "./assets/ref/pc-jiaowu-vod-list.png",
           caption: "原点播课列表",
           changes: [
-            "左上角 icon 和名称、左侧导航，与课程库一致；",
+            "左上角 icon 和名称、左侧导航，与资源库一致；",
             {
-              text: "课程管理详情页改动",
+              text: "资源管理详情页改动",
               children: [
-                { text: "右侧面板左上角【课程管理】标题去掉；", kind: "remove" },
+                { text: "右侧面板左上角【资源管理】标题去掉；", kind: "remove" },
                 {
                   text: "右上角【学习设置】【切换成旧版本】去掉，保留【发布资源包】；",
                   kind: "remove",
                 },
                 { text: "筛选区【开课日期】去掉；", kind: "remove" },
-                { text: "【直播课 / 点播课 / 课程包组合】tab 栏去掉；", kind: "remove" },
+                { text: "【直播课 / 点播课 / 资源包组合】tab 栏去掉；", kind: "remove" },
                 {
-                  text: "课程信息仅保留封面和名称：封面角标（如「点播」）和价格（如 ¥0）去掉；",
+                  text: "资源信息仅保留封面和名称：封面角标（如「点播」）和价格（如 ¥0）去掉；",
                   kind: "remove",
                 },
                 { text: "列表【开课日期】列去掉；", kind: "remove" },
@@ -3466,16 +5688,16 @@
           changes: [
             { text: "面包屑【发布混排课】调整为【发布资源包】；", kind: "rename" },
             {
-              text: "课程信息模块改动",
+              text: "资源信息模块改动",
               children: [
                 {
-                  text: "【学习有效期】【直播录播课程时间】【课程老师】去掉；",
+                  text: "【学习有效期】【直播录播资源时间】【资源老师】去掉；",
                   kind: "remove",
                 },
                 { text: "新增【总课时数】（必填），可输入正整数；", kind: "add" },
               ],
             },
-            { text: "整块【课程费用】【课程报名】去掉；", kind: "remove" },
+            { text: "整块【资源费用】【资源报名】去掉；", kind: "remove" },
             {
               text: "其他模块改动",
               children: [
@@ -3485,7 +5707,7 @@
                   kind: "rename",
                 },
                 { text: "作业批改仅保留【学生自批】（其余批改方式去掉）；", kind: "remove" },
-                { text: "【直播课实时巡课】【直播课课程录像】去掉。", kind: "remove" },
+                { text: "【直播课实时巡课】【直播课资源录像】去掉。", kind: "remove" },
               ],
             },
           ],
@@ -3499,7 +5721,7 @@
               text: "去掉底部灰色小字「当前直播课单价已低于底价15.0元」；",
               kind: "remove",
             },
-            "其余保留：标题「确定发布此课程吗？」及【取消】【确定】按钮。",
+            "其余保留：标题「确定发布此资源吗？」及【取消】【确定】按钮。",
           ],
         },
         {
@@ -3526,11 +5748,11 @@
               kind: "remove",
             },
             {
-              text: "去掉批量导入功能，原因是原批量导入功能主要是导入课程名称。",
+              text: "去掉批量导入功能，原因是原批量导入功能主要是导入资源名称。",
               kind: "remove",
             },
             {
-              text: "去掉添加课程时选择点播课和直播课的操作按钮，调整为点击后，直接进入到添加点播课的页面。",
+              text: "去掉添加资源时选择点播课和直播课的操作按钮，调整为点击后，直接进入到添加点播课的页面。",
               kind: "rename",
             },
           ],
@@ -3538,15 +5760,15 @@
         {
           id: "pc-jw-add-course",
           src: "./assets/ref/pc-jiaowu-add-course-original.png",
-          caption: "原添加课程弹窗（红框去掉）",
+          caption: "原添加资源弹窗（红框去掉）",
           changes: [
             { text: "去掉【授课老师】字段；", kind: "remove" },
-            { text: "去掉【课程类型】字段；", kind: "remove" },
+            { text: "去掉【资源类型】字段；", kind: "remove" },
             {
               text: "去掉【开播时间】及相关提示「在该时间前学员无法观看视频」；",
               kind: "remove",
             },
-            "其余保留：标题【添加课时】、【选择课程视频】双栏选择区、【取消】【确定】。",
+            "其余保留：标题【添加课时】、【选择资源视频】双栏选择区、【取消】【确定】。",
           ],
         },
         {
@@ -3555,11 +5777,11 @@
           caption: "原添加资源课时行（红框去掉）",
           changes: [
             {
-              text: "课时信息去掉「老师姓名」和「课程类型」（上一步添加课程弹窗已去掉对应设置项）；",
+              text: "课时信息去掉「老师姓名」和「资源类型」（上一步添加资源弹窗已去掉对应设置项）；",
               kind: "remove",
             },
             {
-              text: "去掉右侧编辑 icon（原会重新打开添加课程弹窗编辑开播时间、视频类型、授课教师，相关字段已去掉）；",
+              text: "去掉右侧编辑 icon（原会重新打开添加资源弹窗编辑开播时间、视频类型、授课教师，相关字段已去掉）；",
               kind: "remove",
             },
             "其余保留：第N节标题、时长、删除、拖拽排序。",
@@ -3568,7 +5790,7 @@
         {
           id: "pc-jw-schedule-edit",
           src: "./assets/ref/pc-jiaowu-schedule-edit-original.png",
-          caption: "原已上架课程【添加资源】编辑页（红框去掉）",
+          caption: "原已上架资源【添加资源】编辑页（红框去掉）",
           changes: [
             {
               text: "去掉顶部提示「对课时进行的修改，发布后均会同步给所有已报名学生，请您谨慎修改！」；",
@@ -3577,7 +5799,7 @@
             { text: "去掉【助教设置】【设置结课认证】；", kind: "remove" },
             { text: "单元行去掉【批量导入】；", kind: "remove" },
             {
-              text: "课时信息去掉「老师姓名」「课程类型」；",
+              text: "课时信息去掉「老师姓名」「资源类型」；",
               kind: "remove",
             },
             {
@@ -3593,7 +5815,7 @@
           caption: "原列表【修改】进入的基本信息页（字段对齐校本课发布页）",
           changes: [
             {
-              text: "中间字段与已实现的【发布资源包】基础信息保持一致：去掉【学习有效期】【直播课程时间】【课程老师】、整块【课程费用】【课程报名】；作业批改仅保留【学生自批】；【点播课进度条】改为【视频进度条】等（同发布页）；",
+              text: "中间字段与已实现的【发布资源包】基础信息保持一致：去掉【学习有效期】【直播资源时间】【资源老师】、整块【资源费用】【资源报名】；作业批改仅保留【学生自批】；【点播课进度条】改为【视频进度条】等（同发布页）；",
               kind: "remove",
             },
             { text: "无顶部步骤条；面包屑为【资源包管理 > 基本信息】；", kind: "rename" },
@@ -3610,7 +5832,7 @@
               text: "提示文案由「下架后，已报名的学生可继续上课，未报名的学生将不可再购课」调整为「下架后，学生将不可查看」；",
               kind: "rename",
             },
-            "其余保留：标题「确认将课程下架吗？」、【以后不再弹窗提醒，直接下架】勾选、【取消】【下架】。",
+            "其余保留：标题「确认将资源下架吗？」、【以后不再弹窗提醒，直接下架】勾选、【取消】【下架】。",
           ],
         },
         {
@@ -3720,7 +5942,7 @@
               kind: "rename",
             },
             {
-              text: "导出文件名去掉「导出」二字；最终命名为「课程名称+学科+学习名单」，例如「自适应性学习语文学习名单」。",
+              text: "导出文件名去掉「导出」二字；最终命名为「资源名称+学科+学习名单」，例如「自适应性学习语文学习名单」。",
               kind: "remove",
             },
           ],
@@ -3744,7 +5966,7 @@
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-class-dim.png",
-              caption: "原【班级】维度汇总表（红框去掉 / 橙框改名，字段同课程维度）",
+              caption: "原【班级】维度汇总表（红框去掉 / 橙框改名，字段同资源维度）",
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-detail-1.png",
@@ -3760,7 +5982,7 @@
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-tip-total-duration.png",
-              caption: "原【总课程时长】说明气泡（保留）",
+              caption: "原【总资源时长】说明气泡（保留）",
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-tip-study-duration.png",
@@ -3808,7 +6030,7 @@
               kind: "rename",
             },
             {
-              text: "汇总统计【查看详情】进入【学生明细】：课程维度进入时【年级/班级】定位「全部」；班级维度进入时选中对应班级；",
+              text: "汇总统计【查看详情】进入【学生明细】：资源维度进入时【年级/班级】定位「全部」；班级维度进入时选中对应班级；",
               kind: "add",
             },
             {
@@ -3816,11 +6038,11 @@
               kind: "remove",
             },
             {
-              text: "学生明细表在【班级】列后保留【学科】列（单课程 / 多课程一致）；",
+              text: "学生明细表在【班级】列后保留【学科】列（单资源 / 多资源一致）；",
               kind: "add",
             },
             {
-              text: "学生明细筛选区在【年级/班级】后增加【学科】下拉（默认「全部」，选项来自当前查看课程）；",
+              text: "学生明细筛选区在【年级/班级】后增加【学科】下拉（默认「全部」，选项来自当前查看资源）；",
               kind: "add",
             },
             {
@@ -3828,7 +6050,7 @@
               kind: "remove",
             },
             {
-              text: "学生明细【总课程时长】【累计学习时长】说明文案保持与线上一致；",
+              text: "学生明细【总资源时长】【累计学习时长】说明文案保持与线上一致；",
               kind: "rename",
             },
             {
@@ -3840,7 +6062,7 @@
               kind: "rename",
             },
             {
-              text: "课程管理勾选多门课后【查看数据】进入多课程统计：标题为「多课程统计 - 课程名1、课程名2…」；汇总维度先与单课程一致（学校/班级），学生明细与单课程一致。",
+              text: "资源管理勾选多门课后【查看数据】进入多资源统计：标题为「多资源统计 - 资源名1、资源名2…」；汇总维度先与单资源一致（学校/班级），学生明细与单资源一致。",
               kind: "add",
             },
           ],
@@ -3848,13 +6070,13 @@
         {
           id: "pc-jw-learn-multi",
           src: "./assets/ref/pc-jiaowu-multi-course-data.png",
-          caption: "原多课程数据",
+          caption: "原多资源数据",
           changes: [
             {
-              text: "将【学科】维度，文案给调整为【课程】。",
+              text: "将【学科】维度，文案给调整为【资源】。",
               kind: "rename",
             },
-            "其他列的字段信息和本期单课程查看保持一致。",
+            "其他列的字段信息和本期单资源查看保持一致。",
           ],
         },
       ],
@@ -3865,7 +6087,7 @@
       items: [
         {
           id: "pad-home",
-          src: "./assets/pad-student-home.png",
+          src: "./assets/pad-student-home1.jpg",
           caption: "原学生 PAD 首页（宫格含「预习」「更多」等）",
           changes: [
             {
@@ -3881,10 +6103,10 @@
         {
           id: "pad-course-list",
           src: "./assets/pad/ref-course-list.png",
-          caption: "原点播课课程列表（我的课程）",
+          caption: "原点播课资源列表（我的资源）",
           changes: [
             {
-              text: "校本课课程列表按此原图的卡片结构对照。",
+              text: "校本课资源列表按此原图的卡片结构对照。",
               kind: "rename",
             },
             {
@@ -3892,7 +6114,7 @@
               kind: "remove",
             },
             {
-              text: "去掉课程类型的标签。",
+              text: "去掉资源类型的标签。",
               kind: "remove",
             },
           ],
@@ -3900,13 +6122,13 @@
         {
           id: "pad-course-validity",
           src: "./assets/pad/ref-course-detail.png",
-          caption: "原点播课课程详情（含课程有效时间）",
+          caption: "原点播课资源详情（含资源有效时间）",
           changes: [
             {
-              text: "课程信息行去掉【课程有效时间】。",
+              text: "资源信息行去掉【资源有效时间】。",
               kind: "remove",
             },
-            "课程详情页的其他功能、操作、交互，完全和点播课查看视频保持一致。",
+            "资源详情页的其他功能、操作、交互，完全和点播课查看视频保持一致。",
           ],
         },
         {
@@ -3926,7 +6148,7 @@
           caption: "原点播课答题情况（班级平均分）",
           changes: [
             {
-              text: "「班级平均分」后增加警示标识。悬停说明：当前统计的是课程包内学生平均分，不是行政班，需确认该字段是去掉、改文案、加提示，还是暂不处理。",
+              text: "「班级平均分」后增加警示标识。悬停说明：当前统计的是资源包内学生平均分，不是行政班，需确认该字段是去掉、改文案、加提示，还是暂不处理。",
               kind: "add",
             },
           ],
@@ -4215,7 +6437,7 @@
       no: 3,
       title: "课件查看率",
       items: [
-        "学习数据汇总表（单课程 / 多课程，学校、班级等各查看维度）在相关学情指标后新增【课件查看率】。",
+        "学习数据汇总表（单资源 / 多资源，学校、班级等各查看维度）在相关学情指标后新增【课件查看率】。",
         "<strong>计算方式：</strong>全部学生已查看课件数之和 ÷ 全部学生应查看课件数之和 × 100%。",
         "<strong>指标含义：</strong>关注课件是否被使用。",
       ],
@@ -4224,7 +6446,7 @@
       no: 4,
       title: "课件内容查看率",
       items: [
-        "在【课件查看率】后新增【课件内容查看率】；单课程 / 多课程、各汇总维度均展示。",
+        "在【课件查看率】后新增【课件内容查看率】；单资源 / 多资源、各汇总维度均展示。",
         "<strong>计算方式：</strong>全部学生已查看的课件去重页数之和 ÷ 全部学生应查看课件总页数之和 × 100%。",
         "<strong>指标含义：</strong>关注资源内容被查看了多少。",
       ],
@@ -4233,7 +6455,7 @@
       no: 5,
       title: "视频观看时长占比",
       items: [
-        "学习数据汇总表（单课程 / 多课程，学校、班级等各查看维度）新增【视频观看时长占比】（由原「生均学习时长比例」调整而来）。",
+        "学习数据汇总表（单资源 / 多资源，学校、班级等各查看维度）新增【视频观看时长占比】（由原「生均学习时长比例」调整而来）。",
         "<strong>计算方式：</strong>全部学生各课时有效观看时长之和 ÷ 全部学生对应课时总时长之和。",
         "<strong>指标含义：</strong>反应整体视频内容的观看比例，关注实际观看程度。",
       ],
@@ -4909,7 +7131,7 @@
     $$("[data-action='open-pc-module']").forEach((el) => {
       el.addEventListener("click", () => {
         if (state.role === "jiaowu") state.jwNav = "lib";
-        else state.tcNav = "lib";
+        else state.tcNav = "manage";
         openPcModule();
       });
     });
@@ -4926,9 +7148,75 @@
       el.addEventListener("click", () => openMyResources());
     });
 
+    uploadCwShare = mountUploadSharePlace($("#res-upload-cw-modal"));
+    uploadVideoShare = mountUploadSharePlace($("#res-upload-video-modal"));
+    resSharePlace = mountUploadSharePlace($("#res-share-modal"));
+    $$("[data-action='open-upload-cw']").forEach((el) => {
+      el.addEventListener("click", () => openUploadCw());
+    });
+    $("#res-upload-cw-modal .res-upload-file-btn")?.addEventListener("click", () => {
+      const picked = $("#res-upload-cw-modal .res-upload-picked");
+      if (picked) picked.hidden = false;
+    });
+    $$("[data-action='open-upload-video']").forEach((el) => {
+      el.addEventListener("click", () => openUploadVideo());
+    });
+    $$("[data-close-upload-cw]").forEach((el) => {
+      el.addEventListener("click", () => closeUploadCw());
+    });
+    $$("[data-close-upload-video]").forEach((el) => {
+      el.addEventListener("click", () => closeUploadVideo());
+    });
+    function applyUploadCwResult() {
+      const modal = $("#res-upload-cw-modal");
+      if (!modal) return;
+      const on = (value) =>
+        !!modal.querySelector(`input[name="upload-share-to"][value="${value}"]`)?.checked;
+      resShareMarks.school = on("school");
+      resShareMarks.leke = on("leke");
+      resShareMarks.region = on("region");
+      const xiaoben = on("xiaoben");
+      resShareMarks.xiaoben = xiaoben;
+      if (xiaoben) {
+        const mode =
+          modal.querySelector("[data-upload-share-mode]:checked")?.value === "pack" ? "pack" : "learner";
+        resShareXiaobenSnap.shared = true;
+        resShareXiaobenSnap.mode = mode;
+        if (mode === "learner") {
+          resShareXiaobenSnap.learnerKeys = collectLearnerKeys(
+            modal.querySelector("[data-upload-share-learner-list]")
+          );
+          resShareXiaobenSnap.placeId = uploadCwShare?.placeId?.() || "";
+        }
+      } else {
+        resShareXiaobenSnap.shared = false;
+      }
+    }
+    $$("[data-upload-ok]").forEach((el) => {
+      el.addEventListener("click", () => {
+        if (el.dataset.uploadOk === "cw") {
+          applyUploadCwResult();
+          openMyResources();
+          renderResShareTags();
+          return;
+        }
+        closeUploadVideo();
+      });
+    });
+    $$("#res-upload-cw-form, #res-upload-video-form").forEach((form) => {
+      form.addEventListener("submit", (event) => event.preventDefault());
+    });
+
     $$("[data-action='open-res-share']").forEach((el) => {
       el.addEventListener("click", () => openResShare());
     });
+    $$("[data-action='open-res-del']").forEach((el) => {
+      el.addEventListener("click", () => openResDelete());
+    });
+    $$("[data-close-res-del]").forEach((el) => {
+      el.addEventListener("click", () => closeResDelete());
+    });
+    $("#res-del-ok")?.addEventListener("click", () => closeResDelete());
 
     $$("[data-file-scheme]").forEach((btn) => {
       btn.addEventListener("click", () => setFileShareScheme(btn.dataset.fileScheme));
@@ -4936,8 +7224,31 @@
     $$("#res-xb-modal [data-xb-scheme]").forEach((btn) => {
       btn.addEventListener("click", () => setXbShareScheme(btn.dataset.xbScheme));
     });
+    $("#res-share-mode")?.addEventListener("change", () => {
+      if (shareSelectedId === "pack-teacher") shareSelectedId = "";
+      syncShareTarget();
+      renderShareTree();
+    });
+    const learnerList = $("#res-share-learner-list");
+    learnerList?.addEventListener("click", toggleLearnerNode);
+    learnerList?.addEventListener("change", (event) => {
+      changeLearnerNode(event);
+      updateShareLearnerCount(learnerList);
+      syncShareTarget();
+    });
+    const packLearnerTree = $("#res-pack-learners-tree");
+    packLearnerTree?.addEventListener("click", toggleLearnerNode);
+    packLearnerTree?.addEventListener("change", (event) => {
+      changeLearnerNode(event);
+      updatePackLearnerCount(packLearnerTree);
+    });
+    prepareLearnerTree(learnerList);
+    updateShareLearnerCount(learnerList);
     $$('#res-share-library input[name="share-to"]').forEach((el) => {
       el.addEventListener("change", () => {
+        if (el.value === "xiaoben" && el.checked && hasXiaobenShareHistory()) {
+          applyXiaobenShareSnapToUi();
+        }
         if (fileShareUsesTeacherPack()) {
           if (!shareSelectedId || !findShareNode(shareSelectedId, shareTree)) shareSelectedId = "pack-teacher";
         } else if (shareSelectedId === "pack-teacher") {
@@ -5004,9 +7315,19 @@
       if (fileShareScheme === "a" || !fileShareAppIsXiaoben()) {
         if (fileShareChecked("school")) resShareMarks.school = true;
         if (fileShareChecked("leke")) resShareMarks.leke = true;
-        if (fileShareScheme === "a" && fileShareChecked("xiaoben")) resShareMarks.xiaoben = true;
+        if (fileShareChecked("region")) resShareMarks.region = true;
+        if (fileShareScheme === "a") {
+          if (fileShareChecked("xiaoben")) {
+            resShareMarks.xiaoben = true;
+            captureXiaobenShareSnap();
+          } else {
+            resShareMarks.xiaoben = false;
+            resShareXiaobenSnap.shared = false;
+          }
+        }
       } else {
         resShareMarks.xiaoben = true;
+        captureXiaobenShareSnap();
       }
       renderResShareTags();
       closeResShare();
@@ -5207,6 +7528,12 @@
     $$("[data-action='open-pad-xiaoben']").forEach((el) => {
       el.addEventListener("click", () => openPadModule("xiaoben"));
     });
+    $$("[data-action='open-pad-xb-math']").forEach((el) => {
+      el.addEventListener("click", () => {
+        padXbSubject = "数学";
+        openPadModule("xiaoben");
+      });
+    });
 
     $$("[data-action='open-pad-jingxuan']").forEach((el) => {
       el.addEventListener("click", () => openPadModule("jingxuan"));
@@ -5231,10 +7558,81 @@
       schedulePersist();
     });
 
+    $("#pad-xb-search-open")?.addEventListener("click", () => openPadXbHomeSearch());
+    $("#pad-xb-search-cancel")?.addEventListener("click", () => closePadXbHomeSearch());
+    $("#pad-xb-search-clear")?.addEventListener("click", () => {
+      padXbSearchQuery = "";
+      const input = $("#pad-xb-search-input");
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      syncPadXbHomeSearchUI();
+      renderPadXbCourses();
+    });
+    $("#pad-xb-search-input")?.addEventListener("input", (e) => {
+      padXbSearchQuery = e.target.value || "";
+      syncPadXbHomeSearchUI();
+      renderPadXbCourses();
+    });
+    $("#pad-xb-search-input")?.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePadXbHomeSearch();
+    });
+
     $("#pad-xb-course-grid")?.addEventListener("click", (e) => {
       const card = e.target.closest("[data-pad-xb-course]");
       if (!card) return;
       openPadXbCourse(card.dataset.padXbCourse || "");
+    });
+
+    $("#pad-xb-teacher-inbox-back")?.addEventListener("click", backPadXbTeacherInbox);
+    $("#pad-xb-inbox-tabs")?.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-pad-inbox-tab]");
+      if (!tab) return;
+      padXbInboxTypeFilter = tab.dataset.padInboxTab || "ware";
+      if (!padXbInboxIsSingleTab()) padXbInboxStatusFilter = "all";
+      renderPadXbTeacherInbox();
+      schedulePersist();
+    });
+    $("#pad-xb-inbox-status")?.addEventListener("change", (e) => {
+      padXbInboxStatusFilter = e.target.value || "all";
+      renderPadXbTeacherInbox();
+      schedulePersist();
+    });
+    $("#pad-xb-teacher-inbox-list")?.addEventListener("click", (e) => {
+      const dirBtn = e.target.closest("[data-pad-place-dir]");
+      if (dirBtn) {
+        padXbPlaceDirId = dirBtn.dataset.padPlaceDir || "";
+        renderPadXbTeacherInbox();
+        schedulePersist();
+        return;
+      }
+      const pack = e.target.closest("[data-pad-inbox-pack]");
+      if (pack) {
+        openPadXbCourse(pack.dataset.padInboxPack || "", {
+          fromTeacherInbox: true,
+          teacherInboxId: padXbTeacherInboxId,
+        });
+        return;
+      }
+      const video = e.target.closest("[data-pad-inbox-video]");
+      if (video) {
+        openPadXbStandaloneFromInbox(video.dataset.padInboxVideo || "", "video");
+        return;
+      }
+      const ware = e.target.closest("[data-pad-inbox-ware]");
+      if (ware) {
+        openPadXbStandaloneFromInbox(ware.dataset.padInboxWare || "", "ware");
+        return;
+      }
+      const paper = e.target.closest("[data-pad-inbox-paper]");
+      if (paper) {
+        openPadXbStandaloneFromInbox(
+          paper.dataset.padInboxItem || "",
+          "paper",
+          paper.dataset.padInboxPaper || "answer"
+        );
+      }
     });
 
     $("#pad-xb-course-back")?.addEventListener("click", backPadXbCourseToList);
@@ -5245,23 +7643,13 @@
       showToast("继续学习（原型示意）");
     });
     $("#pad-xb-course-cache")?.addEventListener("click", () => {
-      showToast("缓存课程（原型示意）");
+      showToast("缓存资源（原型示意）");
     });
     $$("#pad-xb-course-b-cache, #pad-xb-course-c-cache").forEach((el) => {
-      el.addEventListener("click", () => showToast("缓存课程（原型示意）"));
+      el.addEventListener("click", () => showToast("缓存资源（原型示意）"));
     });
     $("#pad-xb-course-add-note")?.addEventListener("click", () => {
       showToast("添加笔记（原型示意）");
-    });
-    $$("#pad-xb-course-b-add-note, #pad-xb-course-c-add-note").forEach((el) => {
-      el.addEventListener("click", () => showToast("添加笔记（原型示意）"));
-    });
-    $$("#pad-xb-course-b-continue, #pad-xb-course-c-continue").forEach((el) => {
-      el.addEventListener("click", () => {
-        const resume = findPadXbBResumeVideo();
-        if (resume) enterPadXbBVideoPlay(resume.id);
-        else showToast("暂无可继续的视频");
-      });
     });
     $$("#pad-xb-course-b-exit-play, #pad-xb-course-c-exit-play").forEach((el) => {
       el.addEventListener("click", () => exitPadXbBVideoPlay());
@@ -5343,6 +7731,12 @@
     $("#pad-xb-ware")?.addEventListener("click", handlePadXbWareClick);
     $("#pad-xb-ware")?.addEventListener("mousemove", handlePadXbWareMove);
     $("#pad-xb-ware")?.addEventListener("mouseleave", () => setPadImgPageCursor($("#pad-xb-ware"), false));
+    $("#pad-xb-video")?.addEventListener("click", handlePadXbVideoClick);
+    $("#pad-xb-video")?.addEventListener("mousemove", handlePadXbVideoMove);
+    $("#pad-xb-video")?.addEventListener("mouseleave", () => setPadImgPageCursor($("#pad-xb-video"), false));
+    $("#pad-xb-video-notes")?.addEventListener("click", handlePadXbVideoNotesClick);
+    $("#pad-xb-video-notes")?.addEventListener("mousemove", handlePadXbVideoNotesMove);
+    $("#pad-xb-video-notes")?.addEventListener("mouseleave", () => setPadImgPageCursor($("#pad-xb-video-notes"), false));
     $("#pad-xb-hw")?.addEventListener("click", handlePadXbHwPageClick);
     $("#pad-xb-hw")?.addEventListener("mousemove", handlePadXbHwPageMove);
     $("#pad-xb-hw")?.addEventListener("mouseleave", () => setPadImgPageCursor($("#pad-xb-hw"), false));
@@ -5601,19 +7995,9 @@
   const manageCourseList = [
     {
       id: manageListSeq++,
-      title: "一次函数",
-      tags: ["vod"],
-      grade: "初一",
-      subject: "数学",
-      lessons: 1,
-      learners: 0,
-      publishedAt: null,
-      status: "on",
-    },
-    {
-      id: manageListSeq++,
       title: "有理数及其运算",
       tags: ["vod", "insert"],
+      source: "jw",
       grade: "七年级",
       subject: "数学",
       lessons: 8,
@@ -5625,6 +8009,7 @@
       id: manageListSeq++,
       title: "整式的加减",
       tags: ["live"],
+      source: "jw",
       grade: "七年级",
       subject: "数学",
       lessons: 10,
@@ -5636,6 +8021,7 @@
       id: manageListSeq++,
       title: "一元一次方程",
       tags: ["vod"],
+      source: "jw",
       grade: "七年级",
       subject: "数学",
       lessons: 6,
@@ -5647,6 +8033,7 @@
       id: manageListSeq++,
       title: "几何图形初步",
       tags: ["vod"],
+      source: "jw",
       grade: "七年级",
       subject: "数学",
       lessons: 12,
@@ -5658,6 +8045,7 @@
       id: manageListSeq++,
       title: "相交线与平行线",
       tags: ["vod"],
+      source: "jw",
       grade: "七年级",
       subject: "数学",
       lessons: null,
@@ -5665,7 +8053,127 @@
       publishedAt: null,
       status: "draft",
     },
+    {
+      id: manageListSeq++,
+      title: "一次函数专项训练",
+      source: "teacher",
+      teacherName: "蒋雯",
+      grade: "七年级",
+      stage: "初中",
+      subject: "数学",
+      lessons: 5,
+      learners: 24,
+      publishedAt: "2026-11-02",
+      status: "on",
+    },
+    {
+      id: manageListSeq++,
+      title: "英语听说专项训练",
+      source: "teacher",
+      teacherName: "王蕾",
+      grade: "七年级",
+      stage: "初中",
+      subject: "英语",
+      lessons: 7,
+      learners: 18,
+      publishedAt: "2026-10-18",
+      status: "on",
+    },
+    {
+      id: manageListSeq++,
+      title: "古诗文诵读指导",
+      source: "teacher",
+      teacherName: "李慧",
+      grade: "七年级",
+      stage: "初中",
+      subject: "语文",
+      lessons: 4,
+      learners: 21,
+      publishedAt: "2026-09-28",
+      status: "off",
+    },
   ];
+
+  function isTeacherPublishedPack(row) {
+    return row?.source === "teacher";
+  }
+
+  /** 教师名称目录（如「蒋雯」）不给教务看；学习数据按单份资源包查看 */
+  function isTeacherNameDirectory(row) {
+    if (!row || !isTeacherPublishedPack(row)) return false;
+    if (row.teacherNamed) return true;
+    const name = String(row.teacherName || "").trim();
+    return !!name && String(row.title || "").trim() === name;
+  }
+
+  function manageRowsForScope(scope) {
+    if (scope === "tc") {
+      return manageCourseList.filter((row) => !isTeacherPublishedPack(row));
+    }
+    if (jwManageSourceTab === "teacher") {
+      return manageCourseList.filter(
+        (row) => isTeacherPublishedPack(row) && !isTeacherNameDirectory(row)
+      );
+    }
+    return manageCourseList.filter((row) => !isTeacherPublishedPack(row));
+  }
+
+  const JW_MANAGE_GRADE_OPTIONS = ["全部", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级"];
+  const JW_MANAGE_STAGE_OPTIONS = ["全部", "小学", "初中", "高中"];
+
+  function manageStageLabel(row) {
+    if (!row) return "--";
+    if (row.stage) return row.stage;
+    const grade = String(row.grade || "");
+    if (/^[一二三四五六]年级$/.test(grade) || grade === "小学") return "小学";
+    if (/^[七八九]年级$/.test(grade) || grade === "初中" || /^初[一二三]$/.test(grade)) return "初中";
+    if (/高[一二三]/.test(grade) || grade === "高中") return "高中";
+    return grade || "--";
+  }
+
+  function syncJwManageSourceTabUI() {
+    const teacherTab = jwManageSourceTab === "teacher";
+    $$("[data-jw-manage-source]").forEach((btn) => {
+      const active = btn.dataset.jwManageSource === jwManageSourceTab;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    const publishBtn = $("#jw-publish-btn");
+    if (publishBtn) publishBtn.hidden = teacherTab;
+    const teacherCol = $("#jw-manage-teacher-col");
+    if (teacherCol) teacherCol.hidden = !teacherTab;
+    const nameLabel = $("#jw-manage-name-label");
+    const nameInput = $("#jw-manage-name-input");
+    const nameField = teacherTab ? "教师名称" : "资源包名称";
+    const namePlaceholder = teacherTab ? "请输入教师名称" : "请输入资源包名称";
+    if (nameLabel) nameLabel.textContent = `${nameField}:`;
+    if (nameInput) {
+      nameInput.placeholder = namePlaceholder;
+      nameInput.setAttribute("aria-label", nameField);
+    }
+    const gradeLabel = $("#jw-manage-grade-label");
+    const gradeSelect = $("#jw-manage-grade-select");
+    const gradeCol = $("#jw-manage-grade-col");
+    const fieldName = teacherTab ? "学段" : "年级";
+    if (gradeLabel) gradeLabel.textContent = `${fieldName}:`;
+    if (gradeCol) gradeCol.textContent = fieldName;
+    if (gradeSelect) {
+      const prev = gradeSelect.value || "全部";
+      const options = teacherTab ? JW_MANAGE_STAGE_OPTIONS : JW_MANAGE_GRADE_OPTIONS;
+      gradeSelect.setAttribute("aria-label", fieldName);
+      gradeSelect.innerHTML = options.map((item) => `<option>${escapeAttr(item)}</option>`).join("");
+      gradeSelect.value = options.includes(prev) ? prev : "全部";
+    }
+    const manageCard = document.querySelector('#pc-jiaowu-lib [data-jw-panel="manage"]');
+    manageCard?.classList.toggle("is-teacher-source", teacherTab);
+  }
+
+  function setJwManageSourceTab(tab) {
+    jwManageSourceTab = tab === "teacher" ? "teacher" : "jw";
+    syncJwManageSourceTabUI();
+    renderManageTable();
+    schedulePersist();
+  }
 
   function refreshCourseViews() {
     renderCourseTable();
@@ -5686,12 +8194,17 @@
     return `<span class="jw-status jw-status--draft">待发布</span>`;
   }
 
-  function isTeacherNamedPack(row) {
-    const first = manageCourseList[0];
-    return !!(row && first && row.id === first.id);
+  function isTeacherNamedPack() {
+    // 老师 PC 端已去掉置顶的老师命名默认资源包
+    return false;
   }
 
   function buildManageOpHtml(row) {
+    if (manageScope === "jw" && isTeacherPublishedPack(row)) {
+      return `<div class="jw-manage-ops">
+        <button type="button" class="jw-link" data-manage-op="学习数据">学习数据</button>
+      </div>`;
+    }
     const lockShelf = manageScope === "tc" && isTeacherNamedPack(row);
     const status = lockShelf ? "on" : row.status;
     if (status === "draft") {
@@ -5743,27 +8256,34 @@
 
   function manageCourseTitle(row) {
     if (!row) return "";
-    const first = manageCourseList[0];
-    if (manageScope === "tc" && first && row.id === first.id) return currentTeacherName();
     return row.title || "";
   }
 
   function renderManageTable() {
-    const countText = `共${manageCourseList.length}条记录`;
     const prevScope = manageScope;
+    syncJwManageSourceTabUI();
     [
       ["jw", "#jw-manage-tbody", "#jw-manage-record-count"],
       ["tc", "#tc-manage-tbody", "#tc-manage-record-count"],
     ].forEach(([scope, tbodySel, countSel]) => {
       manageScope = scope;
+      const rows = manageRowsForScope(scope);
+      const countText = `共${rows.length}条记录`;
       const tbody = document.querySelector(tbodySel);
       const countEl = document.querySelector(countSel);
+      const showTeacherCol = scope === "jw" && jwManageSourceTab === "teacher";
       if (tbody) {
-        tbody.innerHTML = manageCourseList
+        tbody.innerHTML = rows
           .map((row) => {
             const title = manageCourseTitle(row);
-            const gradeText = scope === "tc" ? "初中" : row.grade;
-            return `<tr data-manage-id="${row.id}">
+            const gradeText =
+              scope === "tc" || (scope === "jw" && isTeacherPublishedPack(row))
+                ? manageStageLabel(row)
+                : row.grade;
+            const teacherCell = showTeacherCol
+              ? `<td class="col-teacher">${escapeAttr(row.teacherName || "--")}</td>`
+              : "";
+            return `<tr data-manage-id="${row.id}" data-manage-source="${escapeAttr(row.source || "jw")}">
           <td class="col-check"><input class="xb-check" type="checkbox" aria-label="选择行" /></td>
           <td class="col-minfo">
             <div class="jw-course-cell">
@@ -5773,6 +8293,7 @@
               </div>
             </div>
           </td>
+          ${teacherCell}
           <td class="col-grade">${escapeAttr(gradeText)}</td>
           <td class="col-subject">${escapeAttr(row.subject)}</td>
           <td class="col-lessons">${manageEmptyText(
@@ -5780,14 +8301,16 @@
           )}</td>
           <td class="col-learners">${manageEmptyText(row.learners)}</td>
           <td class="col-publish">${manageEmptyText(row.publishedAt)}</td>
-          <td class="col-mstatus">${manageStatusHtml(scope === "tc" && isTeacherNamedPack(row) ? "on" : row.status)}</td>
+          <td class="col-mstatus">${manageStatusHtml(
+            (scope === "tc" && isTeacherNamedPack(row)) || row.teacherNamed ? "on" : row.status
+          )}</td>
           <td class="col-maction">${buildManageOpHtml(row)}</td>
         </tr>`;
           })
           .join("");
       }
       if (countEl) countEl.textContent = countText;
-      syncManageChecks();
+      if (scope === "jw") syncManageChecks();
     });
     manageScope = prevScope;
     schedulePersist();
@@ -6328,7 +8851,7 @@
     const row = manageCourseList.find((item) => item.id === courseId);
     const courseEl = $("#jw-import-restore-course");
     if (courseEl) {
-      const title = manageCourseTitle(row) || "未命名课程";
+      const title = manageCourseTitle(row) || "未命名资源";
       const subject = row?.subject || "语文";
       courseEl.textContent = `${title}（${subject}）`;
     }
@@ -6523,21 +9046,33 @@
     const learnPin = $("#pc-diff-learn-pin");
     if (learnPin) learnPin.dataset.diffPin = isLearnDataMulti() ? "pc-jw-learn-multi" : "pc-jw-learn-data";
     if (isLearnDataMulti()) {
-      const names = courses.map((item) => manageCourseTitle(item) || "未命名课程").join("、");
-      titleEl.textContent = `多课程统计 - ${names || "未命名课程"}`;
+      const names = courses.map((item) => manageCourseTitle(item) || "未命名资源").join("、");
+      titleEl.textContent = `多资源统计 - ${names || "未命名资源"}`;
       metaEl.hidden = true;
       metaEl.innerHTML = "";
       return;
     }
     metaEl.hidden = false;
     const course = courses[0];
-    const name = manageCourseTitle(course) || "未命名课程";
+    const name = manageCourseTitle(course) || "未命名资源";
     titleEl.textContent = `${name}-学习数据`;
-    const grade = formatLearnDataMetaValue(course?.grade);
+    const useStage = manageScope === "tc" || isTeacherPublishedPack(course);
+    const grade = formatLearnDataMetaValue(useStage ? manageStageLabel(course) : course?.grade);
     const lessons = formatLearnDataMetaValue(course?.lessons, "课时");
     const learners = formatLearnDataMetaValue(course?.learners);
-    const gradeLabel = manageScope === "tc" ? "学段" : "年级";
+    const gradeLabel = useStage ? "学段" : "年级";
+    const teacherMeta =
+      isTeacherPublishedPack(course) && course?.teacherName
+        ? `<span>教师：${escapeAttr(course.teacherName)}</span>`
+        : "";
+    const sourceMeta = isTeacherPublishedPack(course)
+      ? `<span>来源：教师发布</span>`
+      : manageScope === "jw"
+        ? `<span>来源：教务发布</span>`
+        : "";
     metaEl.innerHTML = `
+      ${sourceMeta}
+      ${teacherMeta}
       <span>${gradeLabel}：${escapeAttr(grade)}</span>
       <span>总课时：${escapeAttr(lessons)}</span>
       <span>学习人数：${escapeAttr(learners)}</span>
@@ -6710,7 +9245,7 @@
       const learnerCount =
         getLearnersForCourse(course.id).length || Number(course.learners) || 0;
       return {
-        title: manageCourseTitle(course) || "未命名课程",
+        title: manageCourseTitle(course) || "未命名资源",
         subject: course.subject || "--",
         detailSubject: course.subject || "",
         students: learnerCount,
@@ -6721,16 +9256,31 @@
     });
   }
 
+  function defaultLearnDataDim() {
+    return manageScope === "tc" ? "class" : "course";
+  }
+
   function syncLearnDataDimBar() {
     const multi = isLearnDataMulti();
+    const teacher = manageScope === "tc";
+    if (teacher && (learnDataDim === "course" || learnDataDim === "grade")) {
+      learnDataDim = "class";
+    }
+    if (!multi && (learnDataDim === "grade" || learnDataDim === "lesson")) {
+      learnDataDim = defaultLearnDataDim();
+    }
     $$("[data-learn-data-dim]").forEach((btn) => {
       const dim = btn.dataset.learnDataDim;
-      if (dim === "grade" || dim === "lesson") btn.hidden = !multi;
+      const inTeacher = !!btn.closest("#pc-teacher-lib");
+      if (inTeacher && (dim === "course" || dim === "grade")) {
+        btn.hidden = true;
+      } else if (dim === "grade" || dim === "lesson") {
+        btn.hidden = !multi;
+      } else if (dim === "course") {
+        btn.hidden = false;
+      }
       btn.classList.toggle("is-active", dim === learnDataDim);
     });
-    if (!multi && (learnDataDim === "grade" || learnDataDim === "lesson")) {
-      learnDataDim = "course";
-    }
   }
 
   function renderLearnDataSummaryTable() {
@@ -6745,12 +9295,12 @@
     const isGradeDim = learnDataDim === "grade";
     const isLessonDim = learnDataDim === "lesson";
     const leadLabel = isClassDim ? "班级" : isGradeDim ? "年级" : "";
-    // 指标列 9（含课件查看率、课件内容查看率）+ 课程维 2 / 班级年级维 1 / 学校维 0
+    // 指标列 9（含课件查看率、课件内容查看率）+ 资源维 2 / 班级年级维 1 / 学校维 0
     const colSpan = isLessonDim ? 11 : leadLabel ? 10 : 9;
     thead.innerHTML = `<tr>
       ${
         isLessonDim
-          ? '<th class="col-ld-title">课程名称</th><th class="col-ld-subject">学科</th>'
+          ? '<th class="col-ld-title">资源名称</th><th class="col-ld-subject">学科</th>'
           : leadLabel
             ? `<th class="col-ld-lead">${leadLabel}</th>`
             : ""
@@ -7106,7 +9656,7 @@
     const courses = getLearnDataCourses();
     const course = courses[0];
     const courseName = isLearnDataMulti()
-      ? courses.map((item) => manageCourseTitle(item) || "未命名课程").join("、")
+      ? courses.map((item) => manageCourseTitle(item) || "未命名资源").join("、")
       : manageCourseTitle(course) || "自适应测试";
     const subject = course?.subject || "语文";
     return {
@@ -7229,7 +9779,7 @@
     learnDataCourseId = row.id;
     learnDataCourseIds = [row.id];
     learnDataTab = "summary";
-    learnDataDim = "course";
+    learnDataDim = defaultLearnDataDim();
     learnDataDetailGrade = null;
     learnDataDetailKlass = null;
     learnDataDetailSubject = null;
@@ -7244,7 +9794,7 @@
     learnDataCourseIds = ids;
     learnDataCourseId = ids[0];
     learnDataTab = "summary";
-    learnDataDim = "course";
+    learnDataDim = defaultLearnDataDim();
     learnDataDetailGrade = null;
     learnDataDetailKlass = null;
     learnDataDetailSubject = null;
@@ -7275,13 +9825,13 @@
     const desc = $("#jw-learner-remove-modal .xb-confirm__desc");
     if (title) {
       title.textContent = isDevice
-        ? `确定将设备 ${row.serial || "该设备"} 从此课程中移除吗？`
-        : `确定将 ${row.name || "该学生"} 从此课程中移除吗？`;
+        ? `确定将设备 ${row.serial || "该设备"} 从此资源中移除吗？`
+        : `确定将 ${row.name || "该学生"} 从此资源中移除吗？`;
     }
     if (desc) {
       desc.textContent = isDevice
-        ? "移除后该设备将无法学习此学科课程"
-        : "移除后该学生将无法学习此学科课程";
+        ? "移除后该设备将无法学习此学科资源"
+        : "移除后该学生将无法学习此学科资源";
     }
     const modal = $("#jw-learner-remove-modal");
     if (!modal) return;
@@ -7297,13 +9847,13 @@
     const desc = $("#jw-learner-remove-modal .xb-confirm__desc");
     if (title) {
       title.textContent = isDevice
-        ? `确定将列表内 ${pendingLearnerRemoveIds.length} 台设备 从此课程中移除吗？`
-        : `确定将列表内 ${pendingLearnerRemoveIds.length} 名学生 从此课程中移除吗？`;
+        ? `确定将列表内 ${pendingLearnerRemoveIds.length} 台设备 从此资源中移除吗？`
+        : `确定将列表内 ${pendingLearnerRemoveIds.length} 名学生 从此资源中移除吗？`;
     }
     if (desc) {
       desc.textContent = isDevice
-        ? "移除后这些设备将无法学习此学科课程"
-        : "移除后该学生将无法学习此学科课程";
+        ? "移除后这些设备将无法学习此学科资源"
+        : "移除后该学生将无法学习此学科资源";
     }
     const modal = $("#jw-learner-remove-modal");
     if (!modal) return;
@@ -7393,7 +9943,7 @@
     const list = isDevice
       ? getDevicesForCourse(learnersCourseId)
       : getLearnersForCourse(learnersCourseId);
-    const title = sanitizeExportFileName(manageCourseTitle(course) || "未命名课程");
+    const title = sanitizeExportFileName(manageCourseTitle(course) || "未命名资源");
     const subject = sanitizeExportFileName(course?.subject || "");
     const fileName = `${title}${subject}学习名单.xls`;
     const headers = isDevice ? ["序列号", "添加时间"] : ["班级", "姓名", "性别", "乐号", "添加时间"];
@@ -7518,7 +10068,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const row = manageCourseList.find((item) => item.id === learnersCourseId);
     const nameEl = $("#jw-import-course-name");
     const subjectLabel = $("#jw-import-subject-label");
-    if (nameEl) nameEl.textContent = manageCourseTitle(row) || "未命名课程";
+    if (nameEl) nameEl.textContent = manageCourseTitle(row) || "未命名资源";
     if (subjectLabel) subjectLabel.textContent = row?.subject || "语文";
     const subjectCheck = $("#jw-import-subject");
     if (subjectCheck) subjectCheck.checked = true;
@@ -7897,7 +10447,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   function openAddLearnerPage() {
     const row = manageCourseList.find((item) => item.id === learnersCourseId);
     const nameEl = $("#jw-add-learner-course-name");
-    if (nameEl) nameEl.textContent = manageCourseTitle(row) || "未命名课程";
+    if (nameEl) nameEl.textContent = manageCourseTitle(row) || "未命名资源";
     syncLearnersMaintainModeUI();
     ensureDemoRemovedForAdd(learnersCourseId);
     setAddLearnerMode("school");
@@ -7916,7 +10466,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   function confirmAddDevice() {
     const courseId = resolveLearnersCourseId();
     if (courseId == null) {
-      showToast("未找到课程");
+      showToast("未找到资源");
       return;
     }
     learnersCourseId = courseId;
@@ -7956,7 +10506,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     }
     const courseId = resolveLearnersCourseId();
     if (courseId == null) {
-      showToast("未找到课程");
+      showToast("未找到资源");
       return;
     }
     learnersCourseId = courseId;
@@ -8395,6 +10945,18 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const resourceType = getRowResourceType(row);
     const showHw = resourceType !== "courseware";
     const showCw = resourceType !== "paper";
+    // 单份课件/试卷不再提供「+」继续追加；仅视频资源行可加配套作业/课件
+    const allowAttachAdd = resourceType === "video" && !attachReadonly;
+    const hwLead =
+      allowAttachAdd
+        ? `<button type="button" class="xb-list-attach__dot" data-list-add-hw="${row.id}" aria-label="添加作业">+</button>
+              <span class="xb-list-attach__label">作业:</span>`
+        : `<span class="xb-list-attach__label">作业:</span>`;
+    const cwLead =
+      allowAttachAdd
+        ? `<button type="button" class="xb-list-attach__dot" data-list-add-cw="${row.id}" aria-label="添加课件">+</button>
+              <span class="xb-list-attach__label">课件:</span>`
+        : `<span class="xb-list-attach__label">课件:</span>`;
     const hwHtml = showHw
       ? (row.homeworks || [])
           .map((hw, idx) =>
@@ -8413,8 +10975,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
             <span class="xb-list-attach">
               ${
                 idx === 0
-                  ? `<button type="button" class="xb-list-attach__dot" data-list-add-hw="${row.id}" aria-label="添加作业">+</button>
-              <span class="xb-list-attach__label">作业:</span>`
+                  ? hwLead
                   : `<span class="xb-list-attach__dot xb-list-attach__dot--spacer" aria-hidden="true"></span>
               <span class="xb-list-attach__label xb-list-attach__label--spacer" aria-hidden="true">作业:</span>`
               }
@@ -8446,8 +11007,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
             <span class="xb-list-attach">
               ${
                 idx === 0
-                  ? `<button type="button" class="xb-list-attach__dot" data-list-add-cw="${row.id}" aria-label="添加课件">+</button>
-              <span class="xb-list-attach__label">课件:</span>`
+                  ? cwLead
                   : `<span class="xb-list-attach__dot xb-list-attach__dot--spacer" aria-hidden="true"></span>
               <span class="xb-list-attach__label xb-list-attach__label--spacer" aria-hidden="true">课件:</span>`
               }
@@ -8463,7 +11023,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       : "";
     const emptyHw =
       showHw && !(row.homeworks || []).length
-        ? attachReadonly
+        ? attachReadonly || !allowAttachAdd
           ? `<div class="xb-course-info__meta">
             <span class="xb-list-attach xb-list-attach--readonly">
               <span class="xb-list-attach__label">作业:</span>
@@ -8478,7 +11038,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
         : "";
     const emptyCw =
       showCw && !(row.coursewares || []).length
-        ? attachReadonly
+        ? attachReadonly || !allowAttachAdd
           ? `<div class="xb-course-info__meta">
             <span class="xb-list-attach xb-list-attach--readonly">
               <span class="xb-list-attach__label">课件:</span>
@@ -8610,6 +11170,740 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     moveBtn.classList.toggle("is-active", anyChecked);
   }
 
+  const TEACHER_SHARE_DATA = [
+    {
+      name: "蒋雯",
+      subjects: [
+        { subject: "数学", count: 18 },
+        { subject: "科学", count: 6 },
+      ],
+    },
+    {
+      name: "王蕾",
+      subjects: [
+        { subject: "英语", count: 12 },
+        { subject: "语文", count: 4 },
+      ],
+    },
+    {
+      name: "李慧",
+      subjects: [{ subject: "语文", count: 15 }],
+    },
+    {
+      name: "赵阳",
+      subjects: [
+        { subject: "科学", count: 7 },
+        { subject: "综合", count: 3 },
+      ],
+    },
+    {
+      name: "周宁",
+      subjects: [{ subject: "数学", count: 9 }],
+    },
+    {
+      name: "吴芳",
+      subjects: [
+        { subject: "科学", count: 4 },
+        { subject: "综合", count: 2 },
+        { subject: "数学", count: 1 },
+      ],
+    },
+    {
+      name: "陈雪",
+      subjects: [{ subject: "英语", count: 5 }],
+    },
+  ];
+
+  let teacherDataDim = "teacher";
+  let teacherDataSubject = "数学";
+
+  function teacherShareRows() {
+    return TEACHER_SHARE_DATA.map((teacher) => {
+      const subjects = [...teacher.subjects].sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject, "zh"));
+      return {
+        name: teacher.name,
+        shared: subjects.reduce((sum, item) => sum + item.count, 0),
+        subjectCount: subjects.length,
+        subjects,
+      };
+    }).sort((a, b) => b.shared - a.shared || a.name.localeCompare(b.name, "zh"));
+  }
+
+  function teacherShareSubjects() {
+    const names = [];
+    TEACHER_SHARE_DATA.forEach((teacher) => {
+      teacher.subjects.forEach((item) => {
+        if (!names.includes(item.subject)) names.push(item.subject);
+      });
+    });
+    return names.sort((a, b) => a.localeCompare(b, "zh"));
+  }
+
+  function renderTeacherDataPage() {
+    const root = document.getElementById("pc-jiaowu-lib");
+    if (!root) return;
+    root.querySelectorAll("[data-tdata-dim]").forEach((btn) => {
+      const active = btn.dataset.tdataDim === teacherDataDim;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    root.querySelectorAll("[data-tdata-pane]").forEach((pane) => {
+      pane.hidden = pane.dataset.tdataPane !== teacherDataDim;
+    });
+    if (teacherDataDim === "teacher") renderTeacherDataByTeacher();
+    else renderTeacherDataBySubject();
+  }
+
+  function closeTeacherDataDetail() {
+    const modal = document.getElementById("jw-tdata-detail-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+  }
+
+  function openTeacherDataDetail(name) {
+    const teacher = teacherShareRows().find((row) => row.name === name);
+    const modal = document.getElementById("jw-tdata-detail-modal");
+    if (!teacher || !modal) return;
+    const title = document.getElementById("jw-tdata-detail-title");
+    const tbody = document.getElementById("jw-tdata-detail-tbody");
+    const countEl = document.getElementById("jw-tdata-detail-count");
+    if (title) title.textContent = `${teacher.name} · 分学科分享`;
+    if (tbody) {
+      tbody.innerHTML = teacher.subjects
+        .map(
+          (item) => `<tr>
+            <td>${escapeAttr(item.subject)}</td>
+            <td>${item.count}</td>
+          </tr>`
+        )
+        .join("");
+    }
+    if (countEl) countEl.textContent = `共${teacher.subjects.length}条记录`;
+    modal.hidden = false;
+    modal.classList.add("is-open");
+  }
+
+  function renderTeacherDataByTeacher() {
+    const rows = teacherShareRows();
+    const tbody = document.getElementById("jw-tdata-teacher-tbody");
+    const countEl = document.getElementById("jw-tdata-teacher-count");
+    if (tbody) {
+      tbody.innerHTML = rows
+        .map(
+          (row) => `<tr>
+            <td>${escapeAttr(row.name)}</td>
+            <td>${row.shared}</td>
+            <td>${row.subjectCount}</td>
+            <td class="col-action"><button type="button" class="jw-link" data-tdata-detail="${escapeAttr(row.name)}">查看详情</button></td>
+          </tr>`
+        )
+        .join("");
+    }
+    if (countEl) countEl.textContent = `共${rows.length}条记录`;
+  }
+
+  function renderTeacherDataBySubject() {
+    const select = document.getElementById("jw-tdata-subject");
+    const tbody = document.getElementById("jw-tdata-subject-tbody");
+    const countEl = document.getElementById("jw-tdata-subject-count");
+    const subjects = teacherShareSubjects();
+    if (!subjects.includes(teacherDataSubject)) teacherDataSubject = subjects.includes("数学") ? "数学" : subjects[0] || "";
+    if (select && select.dataset.ready !== "1") {
+      select.innerHTML = subjects
+        .map((subject) => `<option value="${escapeAttr(subject)}">${escapeAttr(subject)}</option>`)
+        .join("");
+      select.dataset.ready = "1";
+    }
+    if (select) select.value = teacherDataSubject;
+    if (!tbody) return;
+    if (!teacherDataSubject) {
+      tbody.innerHTML = `<tr><td colspan="2"><div class="jw-learners-empty">暂无学科</div></td></tr>`;
+      if (countEl) countEl.textContent = "共0条记录";
+      return;
+    }
+    const rows = teacherShareRows()
+      .map((teacher) => {
+        const hit = teacher.subjects.find((item) => item.subject === teacherDataSubject);
+        return hit ? { name: teacher.name, count: hit.count } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "zh"));
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="2"><div class="jw-learners-empty">该学科暂无已分享资源</div></td></tr>`;
+    } else {
+      tbody.innerHTML = rows
+        .map(
+          (row) => `<tr>
+            <td>${escapeAttr(row.name)}</td>
+            <td>${row.count}</td>
+          </tr>`
+        )
+        .join("");
+    }
+    if (countEl) countEl.textContent = `共${rows.length}条记录`;
+  }
+
+  const TC_CLASS_1 = "七年级（1）班";
+  const TC_CLASS_2 = "七年级（2）班";
+  const TC_CLASS_3 = "七年级（3）班";
+  const TC_SHARED_FILE_NAME = "8.17幂函数的单调性知识卡片(1)";
+  let tcPlaceTree = null;
+  let tcPlaceSelectedId = "";
+  let tcPlaceComposer = null;
+  let tcPlaceSeq = 1;
+  let tcPlaceMenuId = "";
+  let tcPlaceMenuFile = null;
+  let tcPlaceMenuTimer = null;
+  let tcPlaceDeleteId = "";
+  let tcPlaceLearnerFile = null;
+
+  function createTcPlaceTree() {
+    const name = currentTeacherName();
+    return {
+      id: "pack-teacher",
+      name,
+      fixed: true,
+      open: true,
+      children: [
+        {
+          id: "pack-dir-nov",
+          name: "11月自主学习资料",
+          open: false,
+          children: [],
+          files: [],
+        },
+        {
+          id: "pack-dir-oct",
+          name: "10月自主学习资料",
+          open: true,
+          children: [],
+          files: [
+            { type: "ppt", label: "PPT", name: "正数和负数", sampleClasses: [TC_CLASS_1] },
+            { type: "paper", label: "试卷", name: "正数和负数的综合练习", sampleClasses: [TC_CLASS_1, TC_CLASS_2] },
+            { type: "video", label: "视频", name: "正数和负数的考频考点精讲", sampleClasses: [TC_CLASS_2] },
+            { type: "pdf", label: "PDF", name: "有理数的比较", sampleClasses: [TC_CLASS_3] },
+            { type: "img", label: "图片", name: "有理数知识卡片", sampleClasses: [TC_CLASS_1, TC_CLASS_3] },
+            { type: "word", label: "Word", name: "有理数的认识", sampleClasses: [TC_CLASS_1] },
+          ],
+        },
+      ],
+      files: [{ type: "ppt", label: "PPT", name: "一次函数的应用", sampleClasses: [TC_CLASS_1, TC_CLASS_2, TC_CLASS_3] }],
+    };
+  }
+
+  function syncTcPlaceNav() {
+    const name = tcPlaceTree?.customName || currentTeacherName();
+    const nav = $("#tc-place-nav");
+    const title = $("#tc-place-title");
+    if (nav) nav.textContent = name;
+    if (title) title.textContent = name;
+    if (tcPlaceTree) tcPlaceTree.name = name;
+  }
+
+  function tcPlaceFileType(resourceType) {
+    if (resourceType === "paper") return { type: "paper", label: "试卷" };
+    if (resourceType === "courseware") return { type: "ppt", label: "PPT" };
+    return { type: "video", label: "视频" };
+  }
+
+  function tcPlaceFilesHtml(files, depth, dirId) {
+    return (files || [])
+      .map(
+        (file, index) => `<div class="res-file tc-place-file" style="padding-left:${30 + depth * 18}px">
+          ${resFileTypeMark(file.type, escapeAttr(file.label))}
+          <span class="res-file__name">${escapeAttr(file.name)}</span>
+          <div class="res-node__more" data-tc-place-file-more="${escapeAttr(dirId)}" data-file-index="${index}">
+            <button type="button" class="res-node__more-btn" aria-label="更多" aria-haspopup="menu"><i></i><i></i><i></i></button>
+          </div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function tcPlaceComposerHtml(depth) {
+    const err = tcPlaceComposer?.error ? `<p class="res-share-compose__err">请输入名称</p>` : "";
+    return `<div class="res-share-compose" style="padding-left:${30 + depth * 18}px">
+      <input class="res-share-compose__input" type="text" placeholder="请输入目录名称" value="${escapeAttr(
+        tcPlaceComposer?.draft || ""
+      )}" aria-label="目录名称" />
+      <button type="button" class="res-share-compose__ok" data-tc-place-compose="ok">确定</button>
+      <button type="button" class="res-share-compose__cancel" data-tc-place-compose="cancel">取消</button>
+      ${err}
+    </div>`;
+  }
+
+  function tcPlaceNodesHtml(nodes, depth) {
+    const folder = `<span class="res-node__icon res-node__icon--pack" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M1.5 3.4A1.4 1.4 0 0 1 2.9 2h3.1l1.2 1.4H13a1.4 1.4 0 0 1 1.4 1.4v7.3A1.4 1.4 0 0 1 13 13.5H2.9a1.4 1.4 0 0 1-1.4-1.4V3.4z"/></svg></span>`;
+    return (nodes || [])
+      .map((node) => {
+        const id = escapeAttr(node.id);
+        const hasKids = (node.children || []).length > 0;
+        const hasFiles = (node.files || []).length > 0;
+        const composing = tcPlaceComposer && tcPlaceComposer.parentId === node.id;
+        const editing = tcPlaceComposer && tcPlaceComposer.editId === node.id;
+        const empty =
+          node.open && !hasKids && !hasFiles && !composing
+            ? `<div class="res-node__empty" style="padding-left:${30 + (depth + 1) * 18}px">暂无资源</div>`
+            : "";
+        const kids =
+          node.open || composing
+            ? `<div class="res-node__kids">${composing ? tcPlaceComposerHtml(depth + 1) : ""}${
+                node.open ? tcPlaceNodesHtml(node.children || [], depth + 1) : ""
+              }${node.open ? tcPlaceFilesHtml(node.files, depth + 1, node.id) : ""}${empty}</div>`
+            : "";
+        const editErr = editing && tcPlaceComposer.error ? `<p class="res-share-compose__err">请输入名称</p>` : "";
+        const nameCell = editing
+          ? `<div class="res-node__edit">
+              ${folder}
+              <input class="res-share-compose__input" type="text" value="${escapeAttr(
+                tcPlaceComposer.draft ?? node.name
+              )}" aria-label="${node.fixed ? "教师名称" : "目录名称"}" />
+              <button type="button" class="res-share-compose__ok" data-tc-place-compose="ok">确定</button>
+              <button type="button" class="res-share-compose__cancel" data-tc-place-compose="cancel">取消</button>
+              ${editErr}
+            </div>`
+          : `<span class="res-node__pick">${folder}<span class="res-node__name">${escapeAttr(node.name)}</span></span>`;
+        const more = editing
+          ? ""
+          : `<div class="res-node__more" data-tc-place-more="${id}">
+              <button type="button" class="res-node__more-btn" aria-label="更多" aria-haspopup="menu"><i></i><i></i><i></i></button>
+            </div>`;
+        const selected = node.id === tcPlaceSelectedId ? " is-selected" : "";
+        return `<div class="res-node res-node--pack" data-node-id="${id}">
+          <div class="res-node__row res-node__row--pack${node.fixed ? " res-node__row--fixed" : ""}${selected}" style="padding-left:${
+            12 + depth * 18
+          }px" data-tc-place-row="${id}" title="双击展开或收起">
+            <button type="button" class="res-node__toggle" data-tc-place-toggle="${id}" aria-expanded="${
+              node.open ? "true" : "false"
+            }" aria-label="${node.open ? "收起" : "展开"}">${node.open ? "▾" : "▸"}</button>
+            ${nameCell}
+            ${more}
+          </div>
+          ${kids}
+        </div>`;
+      })
+      .join("");
+  }
+
+  function findTcPlaceNode(id, node = tcPlaceTree) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    for (const child of node.children || []) {
+      const hit = findTcPlaceNode(id, child);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function findTcPlaceParent(id, node = tcPlaceTree) {
+    if (!node) return null;
+    for (const child of node.children || []) {
+      if (child.id === id) return node;
+      const hit = findTcPlaceParent(id, child);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function tcPlaceHasResources(node) {
+    if (!node) return false;
+    if ((node.files || []).length) return true;
+    return (node.children || []).some((child) => tcPlaceHasResources(child));
+  }
+
+  function tcPlaceHasSharedFile(node) {
+    if (!node) return false;
+    if ((node.files || []).some((file) => file.shared)) return true;
+    return (node.children || []).some((child) => tcPlaceHasSharedFile(child));
+  }
+
+  function removeTcSharedFile(node = tcPlaceTree) {
+    if (!node) return;
+    node.files = (node.files || []).filter((file) => !file.shared);
+    (node.children || []).forEach((child) => removeTcSharedFile(child));
+  }
+
+  function syncTcSharedFile() {
+    if (!tcPlaceTree) return;
+    removeTcSharedFile();
+    if (!resShareMarks.xiaoben || !resShareXiaobenSnap.shared || resShareXiaobenSnap.mode === "pack") return;
+    const target = findTcPlaceNode(resShareXiaobenSnap.placeId) || tcPlaceTree;
+    target.files = target.files || [];
+    target.files.unshift({ type: "word", label: "Word", name: TC_SHARED_FILE_NAME, shared: true });
+  }
+
+  function renderTcPlaceTree() {
+    const root = $("#tc-place-tree");
+    if (!root) return;
+    if (!tcPlaceTree) tcPlaceTree = createTcPlaceTree();
+    syncTcPlaceNav();
+    syncTcSharedFile();
+    if (tcPlaceSelectedId && !findTcPlaceNode(tcPlaceSelectedId)) tcPlaceSelectedId = "";
+    const menu = $("#tc-place-menu");
+    if (menu) menu.hidden = true;
+    tcPlaceMenuId = "";
+    tcPlaceMenuFile = null;
+    root.innerHTML = tcPlaceNodesHtml([tcPlaceTree], 0);
+    const input = root.querySelector(".res-share-compose__input");
+    if (input) {
+      input.focus();
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
+    }
+  }
+
+  function toggleTcPlaceNode(id) {
+    const node = findTcPlaceNode(id);
+    if (!node) return;
+    node.open = !node.open;
+    renderTcPlaceTree();
+  }
+
+  function selectTcPlaceNode(id) {
+    tcPlaceSelectedId = id;
+    $$("#tc-place-tree .res-node__row[data-tc-place-row]").forEach((row) => {
+      row.classList.toggle("is-selected", row.dataset.tcPlaceRow === id);
+    });
+  }
+
+  function startTcPlaceNewDir() {
+    if (!tcPlaceTree) return;
+    const parent = findTcPlaceNode(tcPlaceSelectedId) || tcPlaceTree;
+    parent.open = true;
+    tcPlaceComposer = { parentId: parent.id, draft: "", error: false };
+    renderTcPlaceTree();
+  }
+
+  function confirmTcPlaceCompose() {
+    if (!tcPlaceComposer) return;
+    const input = $("#tc-place-tree .res-share-compose__input");
+    const raw = input?.value || "";
+    const name = raw.trim();
+    if (!name) {
+      tcPlaceComposer.draft = raw;
+      tcPlaceComposer.error = true;
+      renderTcPlaceTree();
+      return;
+    }
+    if (tcPlaceComposer.editId) {
+      const node = findTcPlaceNode(tcPlaceComposer.editId);
+      if (node) {
+        node.name = name;
+        if (node.fixed) node.customName = name;
+      }
+    } else {
+      const parent = findTcPlaceNode(tcPlaceComposer.parentId) || tcPlaceTree;
+      const node = { id: `tc-place-dir-${tcPlaceSeq++}`, name, open: true, children: [], files: [] };
+      parent.open = true;
+      parent.children = parent.children || [];
+      parent.children.unshift(node);
+      tcPlaceSelectedId = node.id;
+    }
+    tcPlaceComposer = null;
+    renderTcPlaceTree();
+  }
+
+  function cancelTcPlaceCompose() {
+    tcPlaceComposer = null;
+    renderTcPlaceTree();
+  }
+
+  function removeTcPlaceDir(id) {
+    const node = findTcPlaceNode(id);
+    const parent = findTcPlaceParent(id);
+    if (!node || !parent) return;
+    if (tcPlaceHasSharedFile(node)) {
+      resShareMarks.xiaoben = false;
+      resShareXiaobenSnap.shared = false;
+      renderResShareTags();
+    }
+    parent.children = parent.children.filter((item) => item.id !== id);
+    if (tcPlaceComposer && ![tcPlaceComposer.parentId, tcPlaceComposer.editId].some((item) => item && findTcPlaceNode(item))) {
+      tcPlaceComposer = null;
+    }
+    renderTcPlaceTree();
+  }
+
+  function placeTcPlaceMenu(more) {
+    const menu = $("#tc-place-menu");
+    const card = more?.closest(".tc-place-card");
+    const btn = more?.querySelector(".res-node__more-btn");
+    if (!menu || !card || !btn) return;
+    clearTimeout(tcPlaceMenuTimer);
+    const isFile = more.dataset.tcPlaceFileMore != null;
+    tcPlaceMenuId = isFile ? "" : more.dataset.tcPlaceMore || "";
+    tcPlaceMenuFile = isFile ? { dirId: more.dataset.tcPlaceFileMore, index: Number(more.dataset.fileIndex) } : null;
+    const node = findTcPlaceNode(tcPlaceMenuId);
+    const addRes = menu.querySelector("[data-tc-place-add-res]");
+    if (addRes) addRes.hidden = isFile;
+    const rename = menu.querySelector("[data-tc-place-rename]");
+    const del = menu.querySelector("[data-tc-place-del]");
+    const learners = menu.querySelector("[data-tc-place-learners-item]");
+    if (rename) rename.hidden = isFile;
+    if (del) del.hidden = isFile || !!node?.fixed;
+    if (learners) learners.hidden = !isFile;
+    menu.hidden = false;
+    const rect = btn.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    const menuWidth = menu.offsetWidth || 120;
+    menu.style.left = `${Math.max(8, rect.right - box.left - menuWidth)}px`;
+    menu.style.top = `${rect.bottom - box.top + 4}px`;
+  }
+
+  function hideTcPlaceMenuSoon() {
+    clearTimeout(tcPlaceMenuTimer);
+    tcPlaceMenuTimer = setTimeout(() => {
+      const menu = $("#tc-place-menu");
+      if (menu) menu.hidden = true;
+      tcPlaceMenuId = "";
+      tcPlaceMenuFile = null;
+    }, 160);
+  }
+
+  function openTcPlaceDelete(id) {
+    tcPlaceDeleteId = id;
+    const modal = $("#tc-place-del-modal");
+    if (!modal) return;
+    modal.hidden = false;
+    modal.classList.add("is-open");
+  }
+
+  function closeTcPlaceDelete() {
+    tcPlaceDeleteId = "";
+    const modal = $("#tc-place-del-modal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+  }
+
+  function collapseLearnerCards(root) {
+    if (!root) return;
+    root.querySelectorAll(":scope > .res-learner-node").forEach((node) => {
+      const kids = node.querySelector(":scope > .res-learner-node__kids");
+      const toggle = node.querySelector(":scope > .res-learner-node__row .res-learner-node__toggle");
+      if (kids) kids.hidden = true;
+      if (toggle) {
+        toggle.textContent = "▸";
+        toggle.setAttribute("aria-expanded", "false");
+        const name = node.querySelector(":scope > .res-learner-node__row label")?.textContent?.trim() || "";
+        toggle.setAttribute("aria-label", `展开${name}`);
+      }
+      node.querySelectorAll(":scope > .res-learner-node__kids .res-learner-node__kids").forEach((nested) => {
+        nested.hidden = false;
+      });
+      node.querySelectorAll(":scope > .res-learner-node__kids .res-learner-node__toggle").forEach((nestedToggle) => {
+        nestedToggle.hidden = true;
+        nestedToggle.textContent = "▾";
+        nestedToggle.setAttribute("aria-expanded", "true");
+      });
+    });
+  }
+
+  function toggleLearnerCard(event, list) {
+    if (event.target.closest("input")) return;
+    const row = event.target.closest(".res-learner-node__row");
+    if (!row || !list.contains(row)) return;
+    const node = row.closest(".res-learner-node");
+    if (!node || node.parentElement !== list) return;
+    const kids = node.querySelector(":scope > .res-learner-node__kids");
+    const toggle = row.querySelector(".res-learner-node__toggle");
+    if (!kids || !toggle) return;
+    event.preventDefault();
+    const open = kids.hidden;
+    kids.hidden = !open;
+    toggle.textContent = open ? "▾" : "▸";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    const name = row.querySelector("label")?.textContent?.trim() || "";
+    toggle.setAttribute("aria-label", `${open ? "收起" : "展开"}${name}`);
+  }
+
+  function updateLearnerCardCounts(list, countEl) {
+    if (!list) return;
+    const selected = learnerStudentInputs(list).filter((el) => el.checked).length;
+    if (countEl) countEl.textContent = `已选 ${selected} 名学生`;
+    list.querySelectorAll(":scope > .res-learner-node").forEach((node) => {
+      const row = node.querySelector(":scope > .res-learner-node__row");
+      if (!row) return;
+      const count = learnerStudentInputs(node).filter((el) => el.checked).length;
+      let badge = row.querySelector("[data-learner-class-count]");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "res-learner-class-count";
+        badge.dataset.learnerClassCount = "";
+        row.appendChild(badge);
+      }
+      badge.textContent = `已选 ${count} 人`;
+    });
+  }
+
+  function tcPlaceLearnerList() {
+    const list = $("#tc-place-learners-list");
+    if (!list) return null;
+    if (list.dataset.ready !== "1") {
+      const source = $("#res-share-learner-list");
+      if (source) {
+        prepareLearnerTree(source, { expand: false });
+        list.replaceChildren(...[...source.children].map((node) => node.cloneNode(true)));
+      }
+      decorateLearnerLooseGroups(list);
+      list.dataset.ready = "1";
+    }
+    return list;
+  }
+
+  function openTcPlaceLearners(dirId, index) {
+    const file = findTcPlaceNode(dirId)?.files?.[index];
+    const list = tcPlaceLearnerList();
+    const modal = $("#tc-place-learners");
+    if (!file || !list || !modal) return;
+    if (!file.shared && !Array.isArray(file.learnerKeys)) {
+      const classes = new Set(file.sampleClasses || []);
+      learnerStudentInputs(list).forEach((input) => {
+        input.checked = classes.has(learnerStudentKey(input).split("|")[0]);
+      });
+      file.learnerKeys = collectLearnerKeys(list);
+    }
+    tcPlaceLearnerFile = file;
+    applyLearnerKeys(list, file.shared ? resShareXiaobenSnap.learnerKeys : file.learnerKeys);
+    collapseLearnerCards(list);
+    const name = $("#tc-place-learners-name");
+    if (name) name.textContent = file.name;
+    updateLearnerCardCounts(list, $("#tc-place-learners-count"));
+    list.scrollTop = 0;
+    modal.hidden = false;
+    modal.classList.add("is-open");
+  }
+
+  function closeTcPlaceLearners() {
+    tcPlaceLearnerFile = null;
+    const modal = $("#tc-place-learners");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.hidden = true;
+  }
+
+  function saveTcPlaceLearners() {
+    const file = tcPlaceLearnerFile;
+    const keys = collectLearnerKeys($("#tc-place-learners-list"));
+    if (!file) return;
+    if (!keys.length) {
+      showToast("请选择学习对象", "warn");
+      return;
+    }
+    if (file.shared) resShareXiaobenSnap.learnerKeys = keys;
+    else file.learnerKeys = keys;
+    closeTcPlaceLearners();
+    showToast("学习名单已更新");
+  }
+
+  function bindTcPlace() {
+    const tree = $("#tc-place-tree");
+    if (!tree) return;
+    tree.addEventListener("click", (event) => {
+      const compose = event.target.closest("[data-tc-place-compose]");
+      if (compose) {
+        if (compose.dataset.tcPlaceCompose === "ok") confirmTcPlaceCompose();
+        else cancelTcPlaceCompose();
+        return;
+      }
+      if (event.target.closest(".res-share-compose, .res-node__edit")) return;
+      const more = event.target.closest("[data-tc-place-more], [data-tc-place-file-more]");
+      if (more) {
+        placeTcPlaceMenu(more);
+        return;
+      }
+      const toggle = event.target.closest("[data-tc-place-toggle]");
+      if (toggle) {
+        toggleTcPlaceNode(toggle.dataset.tcPlaceToggle);
+        return;
+      }
+      const row = event.target.closest("[data-tc-place-row]");
+      if (row) selectTcPlaceNode(row.dataset.tcPlaceRow);
+    });
+    tree.addEventListener("dblclick", (event) => {
+      if (
+        event.target.closest(
+          "[data-tc-place-toggle], [data-tc-place-more], .res-share-compose, .res-node__edit, .res-file"
+        )
+      ) {
+        return;
+      }
+      const row = event.target.closest("[data-tc-place-row]");
+      if (row) toggleTcPlaceNode(row.dataset.tcPlaceRow);
+    });
+    tree.addEventListener("keydown", (event) => {
+      if (!event.target.closest(".res-share-compose__input")) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        confirmTcPlaceCompose();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        cancelTcPlaceCompose();
+      }
+    });
+    tree.addEventListener("mouseover", (event) => {
+      const more = event.target.closest("[data-tc-place-more], [data-tc-place-file-more]");
+      if (more) placeTcPlaceMenu(more);
+    });
+    tree.addEventListener("mouseout", (event) => {
+      const more = event.target.closest("[data-tc-place-more], [data-tc-place-file-more]");
+      const menu = $("#tc-place-menu");
+      if (!more || more.contains(event.relatedTarget) || menu?.contains(event.relatedTarget)) return;
+      hideTcPlaceMenuSoon();
+    });
+    const menu = $("#tc-place-menu");
+    menu?.addEventListener("mouseenter", () => clearTimeout(tcPlaceMenuTimer));
+    menu?.addEventListener("mouseleave", hideTcPlaceMenuSoon);
+    menu?.addEventListener("click", (event) => {
+      const file = tcPlaceMenuFile;
+      if (file && event.target.closest("[data-tc-place-learners-item]")) {
+        menu.hidden = true;
+        tcPlaceMenuFile = null;
+        openTcPlaceLearners(file.dirId, file.index);
+        return;
+      }
+      const id = tcPlaceMenuId;
+      const node = findTcPlaceNode(id);
+      if (!node) return;
+      menu.hidden = true;
+      tcPlaceMenuId = "";
+      if (event.target.closest("[data-tc-place-add-res]")) {
+        openTcPlaceAddResource(id);
+        return;
+      }
+      if (event.target.closest("[data-tc-place-rename]")) {
+        tcPlaceComposer = { editId: id, draft: node.name, error: false };
+        renderTcPlaceTree();
+        return;
+      }
+      if (!event.target.closest("[data-tc-place-del]") || node.fixed) return;
+      if (tcPlaceHasResources(node)) openTcPlaceDelete(id);
+      else removeTcPlaceDir(id);
+    });
+    $("#tc-place-new-dir")?.addEventListener("click", () => {
+      if (tcPlaceComposer) {
+        $("#tc-place-tree .res-share-compose__input")?.focus();
+        return;
+      }
+      startTcPlaceNewDir();
+    });
+    $$("[data-close-tc-place-del]").forEach((el) => el.addEventListener("click", closeTcPlaceDelete));
+    $("#tc-place-del-ok")?.addEventListener("click", () => {
+      const id = tcPlaceDeleteId;
+      closeTcPlaceDelete();
+      if (id) removeTcPlaceDir(id);
+    });
+    const list = tcPlaceLearnerList();
+    list?.addEventListener("click", (event) => toggleLearnerCard(event, list));
+    list?.addEventListener("change", (event) => {
+      changeLearnerNode(event);
+      updateLearnerCardCounts(list, $("#tc-place-learners-count"));
+    });
+    $$("[data-close-tc-place-learners]").forEach((el) => el.addEventListener("click", closeTcPlaceLearners));
+    $("#tc-place-learners-ok")?.addEventListener("click", saveTcPlaceLearners);
+  }
+
   function setJiaowuNav(nav) {
     if (manageScope === "tc") state.tcNav = nav;
     else state.jwNav = nav;
@@ -8630,6 +11924,12 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       panel.hidden = panel.dataset.jwPanel !== nav;
     });
     if (nav !== "publish") hidePublishTip();
+    if (nav === "teacher-data" && manageScope !== "tc") renderTeacherDataPage();
+    if (nav === "place" && manageScope === "tc") renderTcPlaceTree();
+    if (nav === "manage") {
+      syncJwManageSourceTabUI();
+      renderManageTable();
+    }
     schedulePersist();
   }
 
@@ -8645,11 +11945,9 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const grade = $("#jw-pub-grade");
     const subject = $("#jw-pub-subject");
     const lessons = $("#jw-pub-lessons");
-    const intro = $("#jw-pub-intro");
     if (grade) grade.value = "初一";
     if (subject) subject.value = "数学";
     if (lessons) lessons.value = "";
-    if (intro) intro.value = "";
     const order = $('input[name="jw-learn-mode"][value="order"]');
     if (order) order.checked = true;
     const video = $('input[name="jw-learn-sub"][value="video"]');
@@ -8684,7 +11982,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const lessonsRaw = ($("#jw-pub-lessons")?.value || "").trim();
     const lessons = lessonsRaw ? Number(lessonsRaw) : null;
     return {
-      title: name || "未命名课程",
+      title: name || "未命名资源",
       grade: grade || "初一",
       subject: subject || "数学",
       lessons: Number.isFinite(lessons) && lessons > 0 ? lessons : null,
@@ -8704,6 +12002,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     } else {
       manageCourseList.unshift({
         id: manageListSeq++,
+        source: "jw",
         ...data,
         scheduleUnits: units,
       });
@@ -9129,6 +12428,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   ];
   const ADD_COURSE_MAX = 20;
   let addCourseUnitId = null;
+  let tcPlaceAddDirId = "";
   const addCourseSelected = new Set();
   let dragLessonKey = null;
   let addModalSource = "courseList"; // courseList | jwAddCourse
@@ -9253,7 +12553,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     });
   }
 
-  /** 教务「添加课程」栈内再开配套作业/课件时，压在添加视频课弹窗之上 */
+  /** 教务「添加资源」栈内再开配套作业/课件时，压在添加视频课弹窗之上 */
   function shouldAttachModalAboveJw() {
     return (
       addModalSource === "jwAddCourse" ||
@@ -9269,7 +12569,13 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   function jwAddCoursePickLabel(type) {
     if (type === "paper") return "选择试卷";
     if (type === "courseware") return "选择课件";
-    return "选择课程视频";
+    return "选择资源视频";
+  }
+
+  function teacherAddCourseSearchPlaceholder(type) {
+    if (type === "paper") return "请输入试卷名称";
+    if (type === "courseware") return "请输入课件名称";
+    return "请输入微课名称";
   }
 
   function syncJwAddCourseTypeUI() {
@@ -9279,6 +12585,11 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (label) {
       label.innerHTML = `<span class="req">*</span>${jwAddCoursePickLabel(jwAddCourseResourceType)}：`;
     }
+    if (manageScope !== "tc") return;
+    const addRow = document.getElementById("tc-add-course-add-row");
+    if (addRow) addRow.hidden = jwAddCourseResourceType === "paper";
+    const search = document.getElementById("tc-add-course-search");
+    if (search) search.placeholder = teacherAddCourseSearchPlaceholder(jwAddCourseResourceType);
   }
 
   function setJwAddCourseResourceType(type) {
@@ -9294,6 +12605,25 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (jwAddCourseResourceType === "paper") return HW_PAPERS;
     if (jwAddCourseResourceType === "courseware") return CW_ITEMS;
     return null;
+  }
+
+  function takenTeacherAddCourseNames() {
+    const names = new Set();
+    if (tcPlaceAddDirId) {
+      const type = tcPlaceFileType(jwAddCourseResourceType).type;
+      (findTcPlaceNode(tcPlaceAddDirId)?.files || []).forEach((file) => {
+        if (file.type === type) names.add(file.name);
+      });
+      return names;
+    }
+    scheduleUnits.forEach((unit) => {
+      (unit.lessons || []).forEach((lesson) => {
+        if (!lesson?.name) return;
+        if (lesson.resourceType && lesson.resourceType !== jwAddCourseResourceType) return;
+        names.add(lesson.name);
+      });
+    });
+    return names;
   }
 
   function filteredAddCourseItems() {
@@ -9327,7 +12657,59 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     );
   }
 
+  function renderTeacherAddCoursePicker() {
+    const list = $("#jw-add-course-list");
+    const chosen = $("#jw-add-course-chosen");
+    const count = $("#jw-add-course-count");
+    const checkAll = document.getElementById("tc-add-course-all");
+    if (!list || !chosen || !count) return;
+    const items = filteredAddCourseItems();
+    const taken = takenTeacherAddCourseNames();
+    list.innerHTML = items.length
+      ? items
+          .map((item) => {
+            const disabled = taken.has(item.name);
+            return `<li>
+          <label class="xb-pick__item${disabled ? " is-disabled" : ""}">
+            <input type="checkbox" data-add-course-id="${item.index}" ${
+              disabled ? "disabled" : ""
+            } ${!disabled && addCourseSelected.has(item.index) ? "checked" : ""} />
+            <span title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</span>
+          </label>
+        </li>`;
+          })
+          .join("")
+      : `<li class="jw-add-course__list-empty">${
+          jwAddCourseResourceType === "paper"
+            ? "暂无试卷资料"
+            : jwAddCourseResourceType === "courseware"
+              ? "暂无课件资料"
+              : "暂无视频资料"
+        }</li>`;
+    const selectedItems = getJwAddCourseSelectedItems();
+    count.textContent = `已选择 (${selectedItems.length})`;
+    chosen.innerHTML = selectedItems
+      .map(
+        (item) => `<li class="xb-pick__chip">
+          <span title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</span>
+          <button type="button" class="xb-pick__remove" data-add-course-remove="${item.index}" aria-label="移除">×</button>
+        </li>`
+      )
+      .join("");
+    if (checkAll) {
+      const selectable = items.filter((item) => !taken.has(item.name));
+      const checkedVisible = selectable.filter((item) => addCourseSelected.has(item.index)).length;
+      checkAll.disabled = selectable.length === 0;
+      checkAll.checked = selectable.length > 0 && checkedVisible === selectable.length;
+      checkAll.indeterminate = checkedVisible > 0 && checkedVisible < selectable.length;
+    }
+  }
+
   function renderAddCoursePicker() {
+    if (manageScope === "tc") {
+      renderTeacherAddCoursePicker();
+      return;
+    }
     const list = $("#jw-add-course-list");
     const chosen = $("#jw-add-course-chosen");
     const count = $("#jw-add-course-count");
@@ -9371,6 +12753,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const modal = $("#jw-add-course-modal");
     if (!modal) return;
     addCourseUnitId = unitId;
+    tcPlaceAddDirId = "";
     addCourseSelected.clear();
     jwAddCourseResourceType = "courseware";
     syncJwAddCourseTypeUI();
@@ -9385,10 +12768,41 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     modal.classList.add("is-open");
   }
 
+  function openTcPlaceAddResource(dirId) {
+    openAddCourseModal(null);
+    tcPlaceAddDirId = dirId;
+    renderAddCoursePicker();
+  }
+
+  function confirmTcPlaceAddResource() {
+    const dir = findTcPlaceNode(tcPlaceAddDirId);
+    const type = jwAddCourseResourceType;
+    const picked = buildJwPickedLessons();
+    const mark = tcPlaceFileType(type);
+    let added = 0;
+    if (dir) {
+      dir.files = dir.files || [];
+      const existing = new Set(dir.files.filter((file) => file.type === mark.type).map((file) => file.name));
+      picked.forEach((item) => {
+        if (existing.has(item.name)) return;
+        existing.add(item.name);
+        dir.files.push({ ...mark, name: item.name, learnerKeys: [] });
+        added += 1;
+      });
+      if (added) dir.open = true;
+    }
+    closeAddCourseModal();
+    renderTcPlaceTree();
+    const doneText = type === "paper" ? "已添加试卷" : type === "courseware" ? "已添加课件" : "已添加资源视频";
+    const emptyText = type === "paper" ? "未选择试卷" : type === "courseware" ? "未选择课件" : "未选择资源视频";
+    showToast(added ? doneText : emptyText);
+  }
+
   function closeAddCourseModal() {
     const modal = $("#jw-add-course-modal");
     if (!modal) return;
     addCourseUnitId = null;
+    tcPlaceAddDirId = "";
     addCourseSelected.clear();
     modal.classList.remove("is-open");
     modal.hidden = true;
@@ -9443,6 +12857,10 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   }
 
   function confirmAddCourse() {
+    if (tcPlaceAddDirId) {
+      confirmTcPlaceAddResource();
+      return;
+    }
     if (addCourseUnitId == null) {
       closeAddCourseModal();
       return;
@@ -9479,13 +12897,13 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
         ? "已添加试卷"
         : jwAddCourseResourceType === "courseware"
           ? "已添加课件"
-          : "已添加课程视频";
+          : "已添加资源视频";
     const emptyText =
       jwAddCourseResourceType === "paper"
         ? "未选择试卷"
         : jwAddCourseResourceType === "courseware"
           ? "未选择课件"
-          : "未选择课程视频";
+          : "未选择资源视频";
     showToast(picked.length ? doneText : emptyText);
   }
 
@@ -9500,12 +12918,41 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     bindManageControl("jw-add-course-search", "input", renderAddCoursePicker);
     bindManageControl("jw-add-course-search-btn", "click", renderAddCoursePicker);
     bindManageControl("jw-add-course-open-pick", "click", () => {
+      if (manageScope === "tc") {
+        if (jwAddCourseResourceType === "paper") return;
+        openAddModal("jwAddCourse");
+        return;
+      }
       // 试卷：直接进入试卷列表；课件/视频：先进入资源库/本地上传中间页
       if (jwAddCourseResourceType === "paper") {
         openHwModalForJwPick();
         return;
       }
       openAddModal("jwAddCourse");
+    });
+    document.getElementById("tc-add-course-all")?.addEventListener("change", (event) => {
+      if (manageScope !== "tc") return;
+      const taken = takenTeacherAddCourseNames();
+      const items = filteredAddCourseItems().filter((item) => !taken.has(item.name));
+      if (event.target.checked) {
+        let capped = false;
+        items.forEach((item) => {
+          if (addCourseSelected.size >= ADD_COURSE_MAX) {
+            capped = true;
+            return;
+          }
+          addCourseSelected.add(item.index);
+        });
+        if (capped) showToast(`最多选择${ADD_COURSE_MAX}个`);
+      } else {
+        items.forEach((item) => addCourseSelected.delete(item.index));
+      }
+      renderTeacherAddCoursePicker();
+    });
+    document.getElementById("tc-add-course-clear")?.addEventListener("click", () => {
+      if (manageScope !== "tc") return;
+      addCourseSelected.clear();
+      renderTeacherAddCoursePicker();
     });
     bindManageControl("jw-add-course-group-toggle", "click", () => {
       const group = $(".jw-add-course__group");
@@ -9516,7 +12963,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     });
     bindManageControl("jw-add-course-list", "change", (e) => {
       const input = e.target.closest("[data-add-course-id]");
-      if (!input) return;
+      if (!input || input.disabled) return;
       const id = Number(input.dataset.addCourseId);
       if (input.checked) {
         if (addCourseSelected.size >= ADD_COURSE_MAX) {
@@ -9684,7 +13131,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       <li>「自由选择课时学习」模式下，全部课时为解锁状态，可以随意选择课时进行学习。</li>
     </ol>`,
     progress:
-      "选择“锁定”后，则不允许拖动课程进度条；选择“不锁定”，视频学习累计时长仍需要达到总时长的90%才算学完视频。",
+      "选择“锁定”后，则不允许拖动资源进度条；选择“不锁定”，视频学习累计时长仍需要达到总时长的90%才算学完视频。",
     "avg-ratio": `<div>计算方式：全部学生各课时有效观看时长之和 ÷ 全部学生对应课时总时长之和</div><div>指标含义：反应整体视频内容的观看比例，关注实际观看程度</div>`,
     "learn-rate": `<div>计算方式：视频观看时长达到90%的课时数/已上架课时数*100%</div><div>指标含义：关注完成达标情况</div>`,
     "hw-rate": "已完成作业数/作业总数*100%",
@@ -9768,9 +13215,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     });
     bindManageControl("jw-add-unit-btn", "click", addScheduleUnit);
     bindScheduleUnits();
-    bindManageControl("jw-pub-cover", "click", () => {
-      showToast("上传封面（原型示意）");
-    });
 
     bindManageControl("jw-pub-name", "input", (e) => {
       syncPublishNameCount(e.target);
@@ -9784,7 +13228,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     });
 
     bindManageControl("jw-publish-form", "change", schedulePersist);
-    bindManageControl("jw-pub-intro", "input", schedulePersist);
 
     document.querySelectorAll('input[name="jw-learn-mode"], input[name="tc-learn-mode"]').forEach((radio) => {
       radio.addEventListener("change", () => {
@@ -10077,6 +13520,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const nameLabel = $("#xb-local-name-label");
     const nameInput = $("#xb-local-name");
     const isCw = addResourceType === "courseware";
+    const packVideo = addModalSource === "jwAddCourse" && !isCw;
     if (input) {
       input.accept = isCw
         ? ".ppt,.pptx,.pdf,.doc,.docx,.xls,.xlsx,application/pdf"
@@ -10090,10 +13534,16 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (nameLabel) {
       nameLabel.innerHTML = isCw
         ? `<i class="xb-required">*</i>课件名称:`
-        : `<i class="xb-required">*</i>单课名称:`;
+        : packVideo
+          ? `<i class="xb-required">*</i>视频名称:`
+          : `<i class="xb-required">*</i>单课名称:`;
     }
     if (nameInput) {
-      nameInput.placeholder = isCw ? "请输入课件名称" : "请输入单课名称";
+      nameInput.placeholder = isCw
+        ? "请输入课件名称"
+        : packVideo
+          ? "请输入视频名称"
+          : "请输入单课名称";
     }
   }
 
@@ -10111,6 +13561,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const localHwRow = $("#xb-local-hw-row");
     const localCwRow = $("#xb-local-cw-row");
     const fromJw = addModalSource === "jwAddCourse";
+    const teacherUpload = fromJw && manageScope === "tc";
     const isPaper = addResourceType === "paper";
     const isCourseware = addResourceType === "courseware";
     const isVideo = !isPaper && !isCourseware;
@@ -10120,7 +13571,13 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (typeSelect) typeSelect.value = addResourceType;
     if (localTypeSelect) localTypeSelect.value = addResourceType;
     if (title) {
-      title.textContent = fromJw && isVideo ? "添加视频课" : "新增";
+      title.textContent = teacherUpload
+        ? isCourseware
+          ? "添加课件"
+          : "添加视频资源"
+        : fromJw && isVideo
+          ? "添加视频资源"
+          : "新增";
     }
     if (label) label.innerHTML = `<i class="xb-required">*</i>${resourceFieldLabel(addResourceType)}:`;
     if (localLabel) {
@@ -10130,8 +13587,9 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (localFileRow) localFileRow.hidden = isPaper;
     if (localNameRow) localNameRow.hidden = isPaper;
     if (localResourcePick) localResourcePick.hidden = !isPaper;
-    if (localHwRow) localHwRow.hidden = !isVideo;
-    if (localCwRow) localCwRow.hidden = !isVideo;
+    const placeUpload = teacherUpload && !!tcPlaceAddDirId;
+    if (localHwRow) localHwRow.hidden = !isVideo || placeUpload;
+    if (localCwRow) localCwRow.hidden = !isVideo || placeUpload;
     syncLocalFileAcceptUI();
   }
 
@@ -10186,9 +13644,11 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     syncResourceTypeUI();
     renderLocalResourceList();
     setJwStackClass(addModalSource === "jwAddCourse");
+    const teacherUpload = manageScope === "tc" && addModalSource === "jwAddCourse";
+    modal.classList.toggle("is-teacher-upload", teacherUpload);
     modal.hidden = false;
     modal.classList.add("is-open");
-    setAddTab("library");
+    setAddTab(teacherUpload ? "local" : "library");
   }
 
   function closeAddModal() {
@@ -10197,7 +13657,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     closePickModal();
     const modal = $("#xb-add-modal");
     if (!modal) return;
-    modal.classList.remove("is-open");
+    modal.classList.remove("is-open", "is-teacher-upload");
     modal.hidden = true;
     setJwStackClass(false);
     addModalSource = "courseList";
@@ -10255,7 +13715,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       const nameInput = $("#xb-local-name");
       const lessonName = (nameInput?.value || "").trim();
       if (!lessonName) {
-        window.alert("请输入单课名称");
+        window.alert("请输入视频名称");
         return;
       }
       const hwNames = collectAttachNames(hwByCourse[LOCAL_KEY], HW_PAPERS, "未命名试卷");
@@ -10471,48 +13931,55 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       closeAddModal();
       return;
     }
+    // 一份课件 / 一份试卷各占资源库一条数据（学科可能不一致，不能合并）
     const stamp = nowText();
     const localStageSubject = $("#xb-local-subject")?.value || "";
     const localGroupName = $("#xb-local-group")?.value || "";
     const useLocalMeta = addTab === "local";
-    const first = isPaper ? HW_PAPERS[ids[0]] : CW_ITEMS[ids[0]];
-    const stageSubject = useLocalMeta
-      ? localStageSubject || "小学语文"
-      : first?.subject || "小学语文";
-    const displayName = isPaper
-      ? first?.name || "未命名试卷"
-      : first?.name || "未命名课件";
-    const homeworks = isPaper
-      ? ids.map((itemId) => ({
-          key: `hw-res-${itemId}-${Date.now()}`,
-          paperIndex: itemId,
-          name: HW_PAPERS[itemId]?.name || "未命名试卷",
-        }))
-      : [];
-    const coursewares = isPaper
-      ? []
-      : ids.map((itemId) => ({
-          key: `cw-res-${itemId}-${Date.now()}`,
-          cwIndex: itemId,
-          name: CW_ITEMS[itemId]?.name || "未命名课件",
-        }));
-    courseList.unshift({
-      id: courseListSeq++,
-      subject: subjectToShort(stageSubject),
-      stageSubject,
-      videoName: displayName,
-      resourceType: isPaper ? "paper" : "courseware",
-      groupName: useLocalMeta && localGroupName !== "默认分组" ? localGroupName : "",
-      maker: "蒋雯",
-      homeworks,
-      coursewares,
-      audit: "无",
-      createdAt: stamp,
-      updatedAt: stamp,
-      status: "making",
-      action: "制作",
-      auditRecords: [],
+    const groupName = useLocalMeta && localGroupName !== "默认分组" ? localGroupName : "";
+    const newRows = ids.map((itemId) => {
+      const item = isPaper ? HW_PAPERS[itemId] : CW_ITEMS[itemId];
+      const stageSubject = useLocalMeta
+        ? localStageSubject || "小学语文"
+        : item?.subject || "小学语文";
+      const displayName = isPaper
+        ? item?.name || "未命名试卷"
+        : item?.name || "未命名课件";
+      return {
+        id: courseListSeq++,
+        subject: subjectToShort(stageSubject),
+        stageSubject,
+        videoName: displayName,
+        resourceType: isPaper ? "paper" : "courseware",
+        groupName,
+        maker: "蒋雯",
+        homeworks: isPaper
+          ? [
+              {
+                key: `hw-res-${itemId}-${Date.now()}-${courseListSeq}`,
+                paperIndex: itemId,
+                name: displayName,
+              },
+            ]
+          : [],
+        coursewares: isPaper
+          ? []
+          : [
+              {
+                key: `cw-res-${itemId}-${Date.now()}-${courseListSeq}`,
+                cwIndex: itemId,
+                name: displayName,
+              },
+            ],
+        audit: "无",
+        createdAt: stamp,
+        updatedAt: stamp,
+        status: "making",
+        action: "制作",
+        auditRecords: [],
+      };
     });
+    courseList.unshift(...newRows);
     refreshCourseViews();
     closeAddModal();
   }
@@ -11597,6 +15064,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const units = snapshotUnitsForCourse();
     const published = {
       ...data,
+      source: data.source || "jw",
       status: "on",
       learners: data.learners ?? 0,
       publishedAt,
@@ -11820,6 +15288,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     $$("[data-jw-nav]").forEach((btn) => {
       btn.addEventListener("click", () => setJiaowuNav(btn.dataset.jwNav));
     });
+    bindTcPlace();
     bindManageControl("jw-add-btn", "click", openAddModal);
     bindManageControl("jw-add-group-btn", "click", () => {
       $("#xb-add-group-btn")?.click();
@@ -11844,6 +15313,32 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       renderGroupTags();
     });
 
+    document.getElementById("pc-jiaowu-lib")?.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close-tdata-detail]")) {
+        closeTeacherDataDetail();
+        return;
+      }
+      const dimBtn = e.target.closest("[data-tdata-dim]");
+      if (dimBtn) {
+        teacherDataDim = dimBtn.dataset.tdataDim === "subject" ? "subject" : "teacher";
+        closeTeacherDataDetail();
+        renderTeacherDataPage();
+        return;
+      }
+      const detailBtn = e.target.closest("[data-tdata-detail]");
+      if (detailBtn) {
+        openTeacherDataDetail(detailBtn.dataset.tdataDetail || "");
+      }
+    });
+    document.getElementById("jw-tdata-subject")?.addEventListener("change", (e) => {
+      teacherDataSubject = e.target.value || "";
+      renderTeacherDataBySubject();
+    });
+    document.querySelectorAll("[data-jw-manage-source]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setJwManageSourceTab(btn.dataset.jwManageSource || "jw");
+      });
+    });
     bindManageControl("jw-view-data-btn", "click", () => {
       if ($("#jw-view-data-btn")?.disabled) return;
       const ids = getSelectedManageCourseIds();
@@ -12327,6 +15822,10 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       padXbGrade = saved.padXbGrade;
     }
     if (saved.padXbCourseId) padXbCourseId = saved.padXbCourseId;
+    if (saved.padXbTeacherInboxId) padXbTeacherInboxId = saved.padXbTeacherInboxId;
+    if (saved.padXbPlaceDirId) padXbPlaceDirId = saved.padXbPlaceDirId;
+    padXbFromTeacherInbox = !!saved.padXbFromTeacherInbox;
+    padXbStandalonePlay = !!saved.padXbStandalonePlay;
     if (saved.padXbCourseScheme === "a" || saved.padXbCourseScheme === "b" || saved.padXbCourseScheme === "c") {
       padXbCourseScheme = saved.padXbCourseScheme;
     }
@@ -12342,9 +15841,19 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     state.publishStep = saved.publishStep || state.publishStep;
     if (Array.isArray(saved.manageCourseList) && saved.manageCourseList.length) {
       manageCourseList.length = 0;
-      manageCourseList.push(...saved.manageCourseList);
+      manageCourseList.push(
+        ...saved.manageCourseList
+          .map((row) => ({
+            ...row,
+            source: row.source === "teacher" ? "teacher" : row.source || "jw",
+          }))
+          .filter((row) => !isTeacherNameDirectory(row))
+      );
     }
     if (saved.manageListSeq) manageListSeq = saved.manageListSeq;
+    if (saved.jwManageSourceTab === "teacher" || saved.jwManageSourceTab === "jw") {
+      jwManageSourceTab = saved.jwManageSourceTab;
+    }
     if (Array.isArray(saved.scheduleUnits)) {
       scheduleUnits.length = 0;
       scheduleUnits.push(
@@ -12413,7 +15922,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       });
     }
     // 单条资源的分享结果只在当次停留里保留，刷新后回到未分享，方便重复查看分享页
-    resShareMarks = { school: false, leke: false, xiaoben: false };
+    resShareMarks = { school: false, leke: false, region: false, xiaoben: false };
     renderResShareTags();
     return saved;
   }
