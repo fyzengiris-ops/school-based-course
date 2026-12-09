@@ -7,7 +7,7 @@
     role: "teacher", // teacher | jiaowu
     pcPage: "home", // home | module | my-resources | add-resource
     padPage: "home", // home | xiaoben | jingxuan | teacher-inbox | course-detail | course-ware | course-video | course-video-notes | course-hw | course-hw-grade | course-hw-report | course-hw-detail | course-hw-status
-    jwNav: "lib", // manage | lib | publish | learners | learners-import | learners-add | learn-data
+    jwNav: "manage", // manage | lib | publish | learners | learners-import | learners-add | learn-data
     tcNav: "manage",
     publishStep: 1, // 1 | 2
     protoMode: "proto", // flow | proto
@@ -2800,7 +2800,7 @@
   }
 
   function showManageSubviews() {
-    const nav = manageScope === "tc" ? state.tcNav || "manage" : state.jwNav || "lib";
+    const nav = manageScope === "tc" ? state.tcNav || "manage" : state.jwNav || "manage";
     setJiaowuNav(nav);
     if (nav === "publish") {
       setPublishStep(state.publishStep || 1);
@@ -3344,9 +3344,7 @@
   }
 
   function padXbCoursesFor(subject, grade) {
-    const teacher = padXbTeacherCourse(subject, grade);
-    const rest = (PAD_XB_COURSES[subject] || []).filter((course) => (course.grade || PAD_XB_STUDENT_GRADE) === grade);
-    return teacher ? [teacher, ...rest] : rest;
+    return (PAD_XB_COURSES[subject] || []).filter((course) => (course.grade || PAD_XB_STUDENT_GRADE) === grade);
   }
 
   const PAD_XB_COURSES = {
@@ -7130,7 +7128,7 @@
 
     $$("[data-action='open-pc-module']").forEach((el) => {
       el.addEventListener("click", () => {
-        if (state.role === "jiaowu") state.jwNav = "lib";
+        if (state.role === "jiaowu") state.jwNav = "manage";
         else state.tcNav = "manage";
         openPcModule();
       });
@@ -11905,6 +11903,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   }
 
   function setJiaowuNav(nav) {
+    if (manageScope === "tc" ? nav === "lib" || nav === "place" : nav === "lib") nav = "manage";
     if (manageScope === "tc") state.tcNav = nav;
     else state.jwNav = nav;
     const sideNav =
@@ -15836,8 +15835,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (saved.padXbHwStatus && PAD_XB_HW_CARD[saved.padXbHwStatus]) {
       padXbHwStatus = saved.padXbHwStatus;
     }
-    state.jwNav = saved.jwNav || state.jwNav;
-    if (saved.tcNav) state.tcNav = saved.tcNav;
+    if (saved.jwNav && saved.jwNav !== "lib") state.jwNav = saved.jwNav;
+    if (saved.tcNav && saved.tcNav !== "lib" && saved.tcNav !== "place") state.tcNav = saved.tcNav;
     state.publishStep = saved.publishStep || state.publishStep;
     if (Array.isArray(saved.manageCourseList) && saved.manageCourseList.length) {
       manageCourseList.length = 0;

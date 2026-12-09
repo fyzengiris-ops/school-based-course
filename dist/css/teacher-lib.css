@@ -153,6 +153,10 @@
   color: #999;
 }
 
+.xb-side__item[hidden] {
+  display: none;
+}
+
 .xb-side__item {
   display: block;
   width: 100%;

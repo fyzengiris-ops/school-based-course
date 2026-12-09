@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./css/style.css?v=085-pad-search-inline" />
-    <link rel="stylesheet" href="./css/teacher-lib.css?v=085-jw-pub-align" />
+    <link rel="stylesheet" href="./css/teacher-lib.css?v=09-trim-tabs" />
     <link rel="stylesheet" href="./css/prd.css?v=085-req-toggle" />
   </head>
   <body data-terminal="pc" data-mode="proto">
@@ -1170,9 +1170,9 @@
 
             <div class="xb-body">
               <aside class="xb-side">
-                <button type="button" class="xb-side__item" data-jw-nav="place" id="tc-place-nav">蒋雯</button>
+                <button type="button" class="xb-side__item" data-jw-nav="place" id="tc-place-nav" hidden>蒋雯</button>
                 <button type="button" class="xb-side__item is-active" data-jw-nav="manage">资源包管理</button>
-                <button type="button" class="xb-side__item" data-jw-nav="lib">资源库</button>
+                <button type="button" class="xb-side__item" data-jw-nav="lib" hidden>资源库</button>
               </aside>
               <div class="xb-main xb-main--with-side">
                 <div class="xb-card xb-card--auto xb-card--manage tc-place-card" data-jw-panel="place" hidden>
@@ -2255,13 +2255,13 @@
 
             <div class="xb-body">
               <aside class="xb-side">
-                <button type="button" class="xb-side__item" data-jw-nav="manage">资源包管理</button>
-                <button type="button" class="xb-side__item is-active" data-jw-nav="lib">资源库</button>
+                <button type="button" class="xb-side__item is-active" data-jw-nav="manage">资源包管理</button>
+                <button type="button" class="xb-side__item" data-jw-nav="lib" hidden>资源库</button>
                 <button type="button" class="xb-side__item" data-jw-nav="teacher-data">教师数据</button>
               </aside>
 
               <div class="xb-main xb-main--with-side">
-                <div class="xb-card xb-card--auto xb-card--manage" data-jw-panel="manage" hidden>
+                <div class="xb-card xb-card--auto xb-card--manage" data-jw-panel="manage">
                   <div class="jw-manage-source-tabs" role="tablist" aria-label="资源包来源">
                     <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-manage" title="查看此处改动说明">改</button>
                     <button type="button" class="jw-manage-source-tab is-active" data-jw-manage-source="jw" role="tab" aria-selected="true">
@@ -2826,7 +2826,7 @@
                   </div>
                 </div>
 
-                <div class="xb-card xb-card--auto" data-jw-panel="lib">
+                <div class="xb-card xb-card--auto" data-jw-panel="lib" hidden>
                   <div class="xb-filters">
                     <div class="xb-filter-row">
                       <label class="xb-field">
@@ -4405,7 +4405,7 @@
     <script src="./js/vendor/mermaid.min.js"></script>
     <script src="./js/requirements/teacher-my-resources.registry.js?v=085-pack-learners-foot"></script>
     <script src="./js/requirements/index.js?v=085-myres-prd"></script>
-    <script src="./js/app.js?v=085-lib-no-plus"></script>
+    <script src="./js/app.js?v=09-trim-tabs"></script>
     <script src="./js/prd/requirement-marker.js?v=085-req-toggle"></script>
   </body>
 </html>
