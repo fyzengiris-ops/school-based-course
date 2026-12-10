@@ -1,4 +1,4 @@
-/* 校本课原型框架 — V0.8.5 */
+/* 拓展学习原型框架 — V0.8.5 */
 :root {
   --teal: #1abc9c;
   --teal-dark: #16a085;
@@ -1388,11 +1388,12 @@ body[data-terminal="pc"] {
 }
 
 .module-chip--teacher .module-chip__name {
-  font-size: clamp(12px, 1.05vw, 16px);
+  font-size: 14px;
   max-width: 100%;
   line-height: 1.2;
   color: #fff;
   font-weight: 600;
+  transform: translateY(-90px);
 }
 
 /* 首页截图上的可点击热区 */
@@ -3876,7 +3877,7 @@ input.res-upload-field__control {
   pointer-events: none;
 }
 
-/* 学生端：宫格新增【校本课】（「更多」右侧） */
+/* 学生端：宫格新增【拓展学习】（「更多」右侧） */
 .pad-app {
   position: absolute;
   z-index: 10;
@@ -3927,7 +3928,7 @@ input.res-upload-field__control {
 }
 
 .pad-app--xiaoben {
-  /* 第 3 行：Ai小乐老师 | 更多 | 【校本课】——对齐底图「更多」右侧空位 */
+  /* 第 3 行：Ai小乐老师 | 更多 | 【拓展学习】——对齐底图「更多」右侧空位 */
   left: 29.3%;
   top: 65.3%;
   width: 8.6%;
@@ -4152,7 +4153,7 @@ input.res-upload-field__control {
   display: none !important;
 }
 
-/* —— PAD · 校本课应用首页 —— */
+/* —— PAD · 拓展学习应用首页 —— */
 .xb-pad-home {
   position: absolute;
   inset: 0;
@@ -4622,7 +4623,7 @@ input.res-upload-field__control {
   line-height: 18px;
 }
 
-/* 校本课首页 · 当前页内联搜索 */
+/* 拓展学习首页 · 当前页内联搜索 */
 .xb-pad-home__search-bar {
   position: relative;
   z-index: 2;
@@ -5400,7 +5401,7 @@ input.res-upload-field__control {
   display: none !important;
 }
 
-/* —— PAD · 校本课资源详情 —— */
+/* —— PAD · 拓展学习资源详情 —— */
 .xb-pad-course-page {
   position: absolute;
   inset: 0;

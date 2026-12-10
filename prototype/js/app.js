@@ -1,5 +1,5 @@
 /**
- * 校本课原型框架 — 终端切换 / PC 身份切换 / 教师资源列表
+ * 拓展学习原型框架 — 终端切换 / PC 身份切换 / 教师资源列表
  */
 (function () {
   const state = {
@@ -320,12 +320,12 @@
   };
 
   function xiaobenShareTagText() {
-    return "校本课已分享";
+    return "拓展学习已分享";
   }
 
   function renderResShareTags() {
     const shareItem = document.querySelector("[data-action='open-res-share']");
-    // 校本课可反复进入调整，分享入口保持可点
+    // 拓展学习可反复进入调整，分享入口保持可点
     if (shareItem) shareItem.hidden = false;
     const box = $("#res-share-tags");
     if (!box) return;
@@ -356,7 +356,7 @@
     if (!modal) return;
     if (warn) {
       warn.textContent = resShareMarks.xiaoben
-        ? "删除后不可恢复（学生端也将不可在校本课查看这份资源）"
+        ? "删除后不可恢复（学生端也将不可在拓展学习查看这份资源）"
         : "删除后不可恢复";
     }
     modal.hidden = false;
@@ -2222,7 +2222,7 @@
 
   function applyResShareLocks() {
     $$('#res-share-library input[name="share-to"]').forEach((el) => {
-      // 校本课允许再次进入修改分享对象 / 取消分享，不锁定
+      // 拓展学习允许再次进入修改分享对象 / 取消分享，不锁定
       if (el.value === "xiaoben") {
         el.disabled = false;
         el.closest("label")?.classList.remove("is-locked");
@@ -2442,7 +2442,7 @@
     }
     const labelText = document.querySelector("[data-share-tree-label]");
     const label = $("#res-share-tree-label");
-    if (labelText) labelText.textContent = place ? "校本课分享方式" : "存放位置";
+    if (labelText) labelText.textContent = place ? "拓展学习分享方式" : "存放位置";
     label?.classList.toggle("is-wide", place);
     placeNewPackButton(
       $("#res-share-new-pack-group"),
@@ -3490,7 +3490,7 @@
     科学: [
       {
         id: "sci-1",
-        title: "四年级科学探究校本课",
+        title: "四年级科学探究拓展学习",
         grade: "七年级",
         tag: "school",
         tagLabel: "校本",
@@ -4021,7 +4021,7 @@
         const tip = empty.querySelector("p");
         if (tip) {
           tip.textContent =
-            padXbSearchOpen && query ? "未找到相关资源包" : "本学科暂无已发放的校本课";
+            padXbSearchOpen && query ? "未找到相关资源包" : "本学科暂无已发放的拓展学习";
         }
       }
       return;
@@ -4029,7 +4029,7 @@
     if (empty) {
       empty.hidden = true;
       const tip = empty.querySelector("p");
-      if (tip) tip.textContent = "本学科暂无已发放的校本课";
+      if (tip) tip.textContent = "本学科暂无已发放的拓展学习";
     }
     grid.innerHTML = list
       .map((course, index) => {
@@ -5598,10 +5598,10 @@
         {
           id: "pc-teacher-video",
           src: "./assets/ref/pc-teacher-video-preview.png",
-          caption: "原点播课视频预览（校本课视频预览）",
+          caption: "原点播课视频预览（拓展学习视频预览）",
           changes: [
             {
-              text: "左上角的 icon 和「空中课堂」，需要更换为校本课和对应的 icon。",
+              text: "左上角的 icon 和「空中课堂」，需要更换为拓展学习和对应的 icon。",
               kind: "rename",
             },
           ],
@@ -5612,7 +5612,7 @@
           caption: "原制作视频页（制作视频1）",
           changes: [
             {
-              text: "左上角的 icon 和「空中课堂」，需要更换为校本课和对应的 icon。",
+              text: "左上角的 icon 和「空中课堂」，需要更换为拓展学习和对应的 icon。",
               kind: "rename",
             },
             {
@@ -5810,7 +5810,7 @@
         {
           id: "pc-jw-modify",
           src: "./assets/ref/pc-jiaowu-modify-basic-original.png",
-          caption: "原列表【修改】进入的基本信息页（字段对齐校本课发布页）",
+          caption: "原列表【修改】进入的基本信息页（字段对齐拓展学习发布页）",
           changes: [
             {
               text: "中间字段与已实现的【发布资源包】基础信息保持一致：去掉【学习有效期】【直播资源时间】【资源老师】、整块【资源费用】【资源报名】；作业批改仅保留【学生自批】；【点播课进度条】改为【视频进度条】等（同发布页）；",
@@ -5916,7 +5916,7 @@
               kind: "remove",
             },
             {
-              text: "【选择本校学生添加】展示的本校学生数据，需为已开通校本课的学生名单，不能是全校学生名单；该名单由中台获取；",
+              text: "【选择学生添加】展示的本校学生数据，需为已开通拓展学习的学生名单，不能是全校学生名单；该名单由中台获取；",
               kind: "rename",
             },
             {
@@ -6093,7 +6093,7 @@
               kind: "rename",
             },
             {
-              text: "在「更多」图标右侧新增【校本课】入口（青绿渐变圆角图标 + 书桌书本符号，风格对齐宫格）；保留原【预习】不改名。",
+              text: "在「更多」图标右侧新增【拓展学习】入口（青绿渐变圆角图标 + 书桌书本符号，风格对齐宫格）；保留原【预习】不改名。",
               kind: "add",
             },
           ],
@@ -6104,7 +6104,7 @@
           caption: "原点播课资源列表（我的资源）",
           changes: [
             {
-              text: "校本课资源列表按此原图的卡片结构对照。",
+              text: "拓展学习资源列表按此原图的卡片结构对照。",
               kind: "rename",
             },
             {
@@ -6420,14 +6420,14 @@
       no: 2,
       title: "名单维护方式",
       items: [
-        "该字段有无，取决于该校在中台开通校本课时选择的开通方式：若校方只选「按设备使用」或只选「按人员使用」，则无该字段；若校方同时选择「按设备使用」和「按人员使用」，才有该字段。",
-        "当没有该字段，且校方选择的是「按设备使用」时：用户发布的课包，只要学生用自己的账号登录本校已支持的设备，即可查看对应的校本课资源。",
-        "当没有该字段，且校方选择的是「按人员使用」时：用户发布的课包，仅名单内学生账号登录平板后可查看对应校本课资源；其他学生账号登录平板时，不会看到校本课资源。",
-        "当存在该字段时，按用户在页面上选择的维护方式，分别按上述两种情况实现（典型场景：学校既有自习室，也有学生个人购买校本课）。",
+        "该字段有无，取决于该校在中台开通拓展学习时选择的开通方式：若校方只选「按设备使用」或只选「按人员使用」，则无该字段；若校方同时选择「按设备使用」和「按人员使用」，才有该字段。",
+        "当没有该字段，且校方选择的是「按设备使用」时：用户发布的课包，只要学生用自己的账号登录本校已支持的设备，即可查看对应的拓展学习资源。",
+        "当没有该字段，且校方选择的是「按人员使用」时：用户发布的课包，仅名单内学生账号登录平板后可查看对应拓展学习资源；其他学生账号登录平板时，不会看到拓展学习资源。",
+        "当存在该字段时，按用户在页面上选择的维护方式，分别按上述两种情况实现（典型场景：学校既有自习室，也有学生个人购买拓展学习）。",
         "<strong>交互：</strong>右上角为复选框「名单学生可学习」「开通设备可学习」，可同时勾选。勾选「名单学生可学习」后，可再选「全部名单 / 自定义名单」。",
-        "<strong>全部名单（默认）：</strong>开通了校本课服务的全部学生可学习；进入页面即展示全部学生数据，不提供手工添加 / 导入 / 移除。",
+        "<strong>全部名单（默认）：</strong>开通了拓展学习服务的全部学生可学习；进入页面即展示全部学生数据，不提供手工添加 / 导入 / 移除。",
         "<strong>自定义名单：</strong>仅下发给开通服务的部分学生。从全部名单切到自定义时，先弹窗确认「切换后需手动维护学生名单，当前学生数据将被清空」；确定后清空名单，再由用户手工维护。",
-        "<strong>开通设备可学习：</strong>仅勾选该项时，不展示名单表格与操作区，仅展示说明文案：「学生登录本校已开通【校本课】的设备后，即可学习资源」。设备说明也可通过选项后的问号悬浮查看。",
+        "<strong>开通设备可学习：</strong>仅勾选该项时，不展示名单表格与操作区，仅展示说明文案：「学生登录本校已开通【拓展学习】的设备后，即可学习资源」。设备说明也可通过选项后的问号悬浮查看。",
         "<strong>切换校验：</strong>取消勾选某方式时，若该方式下已有维护数据，弹出确认后清空对应数据；至少保留一种方式。",
       ],
     },
@@ -6708,7 +6708,7 @@
 
   subgraph S["学生"]
     direction TB
-    S1[进入校本课]
+    S1[进入拓展学习]
     S2[看视频 / 课件 / 做作业]
   end
 
@@ -7074,7 +7074,7 @@
     setProtoMode("proto");
     // 进入方案页时默认隐藏「改 / 新增」改动标记
     setProtoMarkersHidden(true);
-    // 定位到老师端「应用入口」首页（非校本课方案内页）
+    // 定位到老师端「应用入口」首页（非拓展学习方案内页）
     setTerminal("pc");
     state.pcPage = "home";
     setRole("teacher");
@@ -7989,11 +7989,33 @@
     },
   ];
 
+  const MANAGE_SEED_TITLE_RENAMES = {
+    有理数及其运算: "蒋雯老师教的七年级3个班全体学生",
+    整式的加减: "函数（3个班的尖子生）",
+    一元一次方程: "函数（3个班的中等生）",
+    几何图形初步: "函数（3个班吊车尾的宝贝）",
+    相交线与平行线: "代数（3个班的尖子生）",
+  };
+
+  const TEACHER_SEED_PATCHES = {
+    一次函数专项训练: { title: "函数（3个班的尖子生）", teacherName: "蒋雯", subject: "数学" },
+    英语听说专项训练: { title: "函数（3个班的中等生）", teacherName: "蒋雯", subject: "数学" },
+    古诗文诵读指导: { title: "立体几何（2个班的尖子生）", teacherName: "李慧", subject: "数学" },
+  };
+
+  const JW_SEED_TITLES = {
+    1: "开通拓展学习的全部学生",
+    2: "数列（冲刺班）",
+    3: "数列（实验班）",
+    4: "数列（平行班）",
+    5: "立体几何（冲刺班）",
+  };
+
   let manageListSeq = 1;
   const manageCourseList = [
     {
       id: manageListSeq++,
-      title: "有理数及其运算",
+      title: "蒋雯老师教的七年级3个班全体学生",
       tags: ["vod", "insert"],
       source: "jw",
       grade: "七年级",
@@ -8005,7 +8027,7 @@
     },
     {
       id: manageListSeq++,
-      title: "整式的加减",
+      title: "函数（3个班的尖子生）",
       tags: ["live"],
       source: "jw",
       grade: "七年级",
@@ -8017,7 +8039,7 @@
     },
     {
       id: manageListSeq++,
-      title: "一元一次方程",
+      title: "函数（3个班的中等生）",
       tags: ["vod"],
       source: "jw",
       grade: "七年级",
@@ -8029,7 +8051,7 @@
     },
     {
       id: manageListSeq++,
-      title: "几何图形初步",
+      title: "函数（3个班吊车尾的宝贝）",
       tags: ["vod"],
       source: "jw",
       grade: "七年级",
@@ -8041,7 +8063,7 @@
     },
     {
       id: manageListSeq++,
-      title: "相交线与平行线",
+      title: "代数（3个班的尖子生）",
       tags: ["vod"],
       source: "jw",
       grade: "七年级",
@@ -8053,7 +8075,7 @@
     },
     {
       id: manageListSeq++,
-      title: "一次函数专项训练",
+      title: "函数（3个班的尖子生）",
       source: "teacher",
       teacherName: "蒋雯",
       grade: "七年级",
@@ -8066,12 +8088,12 @@
     },
     {
       id: manageListSeq++,
-      title: "英语听说专项训练",
+      title: "函数（3个班的中等生）",
       source: "teacher",
-      teacherName: "王蕾",
+      teacherName: "蒋雯",
       grade: "七年级",
       stage: "初中",
-      subject: "英语",
+      subject: "数学",
       lessons: 7,
       learners: 18,
       publishedAt: "2026-10-18",
@@ -8079,18 +8101,21 @@
     },
     {
       id: manageListSeq++,
-      title: "古诗文诵读指导",
+      title: "立体几何（2个班的尖子生）",
       source: "teacher",
       teacherName: "李慧",
       grade: "七年级",
       stage: "初中",
-      subject: "语文",
+      subject: "数学",
       lessons: 4,
       learners: 21,
       publishedAt: "2026-09-28",
       status: "off",
     },
   ];
+  manageCourseList.forEach((row) => {
+    if (JW_SEED_TITLES[row.id]) row.jwTitle = JW_SEED_TITLES[row.id];
+  });
 
   function isTeacherPublishedPack(row) {
     return row?.source === "teacher";
@@ -8116,7 +8141,6 @@
     return manageCourseList.filter((row) => !isTeacherPublishedPack(row));
   }
 
-  const JW_MANAGE_GRADE_OPTIONS = ["全部", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级"];
   const JW_MANAGE_STAGE_OPTIONS = ["全部", "小学", "初中", "高中"];
 
   function manageStageLabel(row) {
@@ -8130,7 +8154,7 @@
   }
 
   function syncJwManageSourceTabUI() {
-    const teacherTab = jwManageSourceTab === "teacher";
+    const teacherTab = manageScope === "jw" && jwManageSourceTab === "teacher";
     $$("[data-jw-manage-source]").forEach((btn) => {
       const active = btn.dataset.jwManageSource === jwManageSourceTab;
       btn.classList.toggle("is-active", active);
@@ -8152,15 +8176,13 @@
     const gradeLabel = $("#jw-manage-grade-label");
     const gradeSelect = $("#jw-manage-grade-select");
     const gradeCol = $("#jw-manage-grade-col");
-    const fieldName = teacherTab ? "学段" : "年级";
-    if (gradeLabel) gradeLabel.textContent = `${fieldName}:`;
-    if (gradeCol) gradeCol.textContent = fieldName;
-    if (gradeSelect) {
+    if (gradeLabel) gradeLabel.textContent = "学段:";
+    if (gradeCol) gradeCol.textContent = "学段";
+    if (gradeSelect && gradeSelect.options.length !== JW_MANAGE_STAGE_OPTIONS.length) {
       const prev = gradeSelect.value || "全部";
-      const options = teacherTab ? JW_MANAGE_STAGE_OPTIONS : JW_MANAGE_GRADE_OPTIONS;
-      gradeSelect.setAttribute("aria-label", fieldName);
-      gradeSelect.innerHTML = options.map((item) => `<option>${escapeAttr(item)}</option>`).join("");
-      gradeSelect.value = options.includes(prev) ? prev : "全部";
+      gradeSelect.setAttribute("aria-label", "学段");
+      gradeSelect.innerHTML = JW_MANAGE_STAGE_OPTIONS.map((item) => `<option>${escapeAttr(item)}</option>`).join("");
+      gradeSelect.value = JW_MANAGE_STAGE_OPTIONS.includes(prev) ? prev : "全部";
     }
     const manageCard = document.querySelector('#pc-jiaowu-lib [data-jw-panel="manage"]');
     manageCard?.classList.toggle("is-teacher-source", teacherTab);
@@ -8254,6 +8276,7 @@
 
   function manageCourseTitle(row) {
     if (!row) return "";
+    if (manageScope === "jw" && row.jwTitle) return row.jwTitle;
     return row.title || "";
   }
 
@@ -8274,10 +8297,7 @@
         tbody.innerHTML = rows
           .map((row) => {
             const title = manageCourseTitle(row);
-            const gradeText =
-              scope === "tc" || (scope === "jw" && isTeacherPublishedPack(row))
-                ? manageStageLabel(row)
-                : row.grade;
+            const gradeText = manageStageLabel(row);
             const teacherCell = showTeacherCol
               ? `<td class="col-teacher">${escapeAttr(row.teacherName || "--")}</td>`
               : "";
@@ -8429,7 +8449,7 @@
   function ensureLearnersRosterForFlags(courseId, flags) {
     if (courseId == null || !flags?.person) return;
     if (flags.personScope === "custom") return;
-    // 全部名单：与「添加学生」页同源，展示开通校本课服务的全部学生
+    // 全部名单：与「添加学生」页同源，展示开通拓展学习服务的全部学生
     fillAllRosterLearners(courseId);
   }
 
@@ -8640,7 +8660,7 @@
     if (learnersCourseId != null) return learnersCourseId;
     const title = ($("#jw-import-course-name")?.textContent || "").trim();
     if (title && title !== "—") {
-      const byTitle = manageCourseList.find((item) => item.title === title);
+      const byTitle = manageCourseList.find((item) => manageCourseTitle(item) === title);
       if (byTitle) return byTitle.id;
     }
     const onShelf = manageCourseList.find((item) => item.status === "on" || item.status === "off");
@@ -9054,11 +9074,10 @@
     const course = courses[0];
     const name = manageCourseTitle(course) || "未命名资源";
     titleEl.textContent = `${name}-学习数据`;
-    const useStage = manageScope === "tc" || isTeacherPublishedPack(course);
-    const grade = formatLearnDataMetaValue(useStage ? manageStageLabel(course) : course?.grade);
+    const grade = formatLearnDataMetaValue(manageStageLabel(course));
     const lessons = formatLearnDataMetaValue(course?.lessons, "课时");
     const learners = formatLearnDataMetaValue(course?.learners);
-    const gradeLabel = useStage ? "学段" : "年级";
+    const gradeLabel = "学段";
     const teacherMeta =
       isTeacherPublishedPack(course) && course?.teacherName
         ? `<span>教师：${escapeAttr(course.teacherName)}</span>`
@@ -9254,23 +9273,41 @@
     });
   }
 
+  /** 教师端，或教务查看教师发布的资源包：维度与教师自己看到的一致 */
+  function isLearnDataTeacherView() {
+    if (manageScope === "tc") return true;
+    const courses = getLearnDataCourses();
+    return courses.length > 0 && courses.every(isTeacherPublishedPack);
+  }
+
   function defaultLearnDataDim() {
-    return manageScope === "tc" ? "class" : "course";
+    return isLearnDataTeacherView() && isLearnDataMulti() ? "lesson" : "course";
   }
 
   function syncLearnDataDimBar() {
     const multi = isLearnDataMulti();
-    const teacher = manageScope === "tc";
-    if (teacher && (learnDataDim === "course" || learnDataDim === "grade")) {
-      learnDataDim = "class";
+    const teacher = isLearnDataTeacherView();
+    if (teacher && (learnDataDim === "grade" || (multi && learnDataDim === "course"))) {
+      learnDataDim = defaultLearnDataDim();
     }
     if (!multi && (learnDataDim === "grade" || learnDataDim === "lesson")) {
       learnDataDim = defaultLearnDataDim();
     }
+    const jwDims = document.querySelector("#pc-jiaowu-lib .jw-learn-data-dims");
+    if (jwDims) {
+      const courseBtn = jwDims.querySelector('[data-learn-data-dim="course"]');
+      const lessonBtn = jwDims.querySelector('[data-learn-data-dim="lesson"]');
+      const classBtn = jwDims.querySelector('[data-learn-data-dim="class"]');
+      if (courseBtn) courseBtn.textContent = teacher ? "资源包" : "学校";
+      if (lessonBtn && classBtn) {
+        if (teacher) jwDims.insertBefore(lessonBtn, classBtn);
+        else jwDims.insertBefore(lessonBtn, classBtn.nextSibling);
+      }
+    }
     $$("[data-learn-data-dim]").forEach((btn) => {
       const dim = btn.dataset.learnDataDim;
-      const inTeacher = !!btn.closest("#pc-teacher-lib");
-      if (inTeacher && (dim === "course" || dim === "grade")) {
+      const teacherDims = teacher || !!btn.closest("#pc-teacher-lib");
+      if (teacherDims && (dim === "grade" || (multi && dim === "course"))) {
         btn.hidden = true;
       } else if (dim === "grade" || dim === "lesson") {
         btn.hidden = !multi;
@@ -9298,7 +9335,7 @@
     thead.innerHTML = `<tr>
       ${
         isLessonDim
-          ? '<th class="col-ld-title">资源名称</th><th class="col-ld-subject">学科</th>'
+          ? `<th class="col-ld-title">资源包名称</th><th class="col-ld-subject">学科</th>`
           : leadLabel
             ? `<th class="col-ld-lead">${leadLabel}</th>`
             : ""
@@ -9657,6 +9694,45 @@
       ? courses.map((item) => manageCourseTitle(item) || "未命名资源").join("、")
       : manageCourseTitle(course) || "自适应测试";
     const subject = course?.subject || "语文";
+    const packUnits = course && !isLearnDataMulti() ? ensureCourseScheduleUnits(course) : [];
+    if (packUnits.length) {
+      const statuses = ["done", "done", "todo"];
+      return {
+        subject,
+        courseName,
+        units: packUnits.map((unit, ui) => ({
+          title: unit.customName || "默认单元",
+          lessons: (unit.lessons || []).map((lesson, li) => {
+            const type = scheduleResourceType(lesson);
+            const status = ui === 0 ? statuses[li] || "lock" : "lock";
+            const total = type === "video" ? lesson.duration || "0分0秒" : "";
+            const learned = status === "done" ? total : status === "todo" ? "3分20秒" : "0分0秒";
+            return {
+              name: lesson.name,
+              status,
+              meta:
+                type === "video"
+                  ? `已学习时长：${learned}/${total} | 点播`
+                  : type === "paper"
+                    ? `试卷 | ${status === "done" ? "已完成" : "未完成"}`
+                    : `课件 | ${status === "done" ? "已查看" : "未查看"}`,
+              subs: [
+                ...(lesson.homeworks || []).map((name) => ({
+                  name,
+                  tag: "试卷",
+                  state: status === "done" ? "已完成" : "未完成",
+                })),
+                ...(lesson.coursewares || []).map((name) => ({
+                  name,
+                  tag: "课件",
+                  state: status === "done" ? "已完成" : "未完成",
+                })),
+              ],
+            };
+          }),
+        })),
+      };
+    }
     return {
       subject,
       courseName,
@@ -11997,7 +12073,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const units = snapshotUnitsForCourse();
     if (editingPublishId != null) {
       const row = manageCourseList.find((item) => item.id === editingPublishId);
-      if (row) Object.assign(row, data, { scheduleUnits: units });
+      if (row) assignCourseEdit(row, { ...data, scheduleUnits: units });
     } else {
       manageCourseList.unshift({
         id: manageListSeq++,
@@ -12121,48 +12197,225 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     return cloneScheduleUnits(scheduleUnits);
   }
 
-  function buildDemoScheduleUnits() {
-    const mkLesson = (name, homeworks = [], coursewares = []) => ({
-      name,
-      duration: "0分4秒",
-      homeworks,
-      coursewares,
-    });
-    return [
+  const PACK_DEMO_UNITS = {
+    1: [
       {
-        id: scheduleUnitSeq++,
-        customName: null,
-        open: true,
-        editing: false,
+        name: "第一章 有理数",
         lessons: [
-          mkLesson("预习报告第3题", ["预习报告第3题"], ["课件示例"]),
-          mkLesson("预习报告第4题"),
-          mkLesson("预习报告第5题"),
-          mkLesson("预习报告第6题"),
-          mkLesson("预习报告第7题"),
+          ["video", "1.1 正数和负数", "9分12秒", ["1.1 正数和负数 课后练习"], ["1.1 正数和负数 课件"]],
+          ["video", "1.2 数轴、相反数与绝对值", "12分36秒", [], ["1.2 数轴与绝对值 课件"]],
+          ["courseware", "有理数的加减混合运算"],
+          ["paper", "第一章 有理数 单元检测卷"],
         ],
       },
       {
-        id: scheduleUnitSeq++,
-        customName: null,
-        open: true,
-        editing: false,
+        name: "第二章 整式的加减",
         lessons: [
-          mkLesson("预习报告第8题", [], ["课件示例"]),
-          mkLesson("预习报告第9题"),
-          mkLesson("预习报告第10题"),
-          mkLesson("预习报告第11题"),
-          mkLesson("预习报告第12题"),
+          ["video", "2.1 用字母表示数", "8分45秒", ["2.1 用字母表示数 基础练习"], []],
+          ["video", "2.2 合并同类项", "11分20秒", [], ["2.2 合并同类项 课件"]],
+          ["video", "2.3 去括号与添括号", "10分08秒"],
+          ["paper", "第二章 整式的加减 单元检测卷"],
         ],
       },
-    ];
+    ],
+    2: [
+      {
+        name: "变量与函数（拔高）",
+        lessons: [
+          ["video", "从实际情境中抽象函数关系", "14分05秒", ["函数概念辨析 提高题"], ["变量与函数（拔高）讲义"]],
+          ["video", "函数自变量取值范围的综合求解", "12分48秒"],
+          ["video", "函数图象的识别与信息提取", "15分30秒", ["图象信息题 压轴训练"], []],
+          ["courseware", "函数三种表示方法的对比与转化"],
+          ["paper", "变量与函数 培优测试卷"],
+        ],
+      },
+      {
+        name: "一次函数（培优）",
+        lessons: [
+          ["video", "一次函数图象与系数 k、b 的关系", "13分16秒", [], ["k、b 对图象的影响 动态演示"]],
+          ["video", "待定系数法求一次函数解析式", "11分42秒"],
+          ["video", "一次函数与方程、不等式的综合", "16分20秒", ["数形结合综合题"], []],
+          ["video", "一次函数中的动点与面积问题", "18分05秒"],
+          ["paper", "一次函数 压轴题专项训练卷"],
+        ],
+      },
+    ],
+    3: [
+      {
+        name: "变量与函数",
+        lessons: [
+          ["video", "认识变量与常量", "9分30秒", [], ["变量与常量 课件"]],
+          ["video", "函数的概念与表示方法", "11分15秒", ["函数概念 基础练习"], []],
+          ["paper", "变量与函数 课后巩固卷"],
+        ],
+      },
+      {
+        name: "一次函数",
+        lessons: [
+          ["video", "一次函数的图象与性质", "12分40秒"],
+          ["courseware", "一次函数图象的画法步骤"],
+          ["paper", "一次函数 基础达标卷"],
+        ],
+      },
+    ],
+    4: [
+      {
+        name: "从生活中认识函数",
+        lessons: [
+          ["video", "生活中的变化量：气温随时间的变化", "7分50秒", [], ["生活中的变量 课件"]],
+          ["video", "什么是自变量，什么是因变量", "8分12秒"],
+          ["video", "用表格表示两个量的关系", "7分36秒", ["填表小练习（5题）"], []],
+          ["video", "用式子表示两个量的关系", "8分25秒"],
+          ["courseware", "函数概念图解卡片"],
+          ["paper", "函数入门小测（10题）"],
+        ],
+      },
+      {
+        name: "一次函数入门",
+        lessons: [
+          ["video", "手把手教你用描点法画函数图象", "10分18秒", [], ["描点画图步骤 课件"]],
+          ["video", "认识正比例函数 y=kx", "8分40秒"],
+          ["video", "一次函数 y=kx+b 中 k 和 b 的含义", "9分55秒"],
+          ["video", "一次函数图象经过哪些象限", "9分06秒", ["看图选象限（基础10题）"], []],
+          ["courseware", "一次函数易错点汇总"],
+          ["paper", "一次函数 基础过关卷"],
+        ],
+      },
+    ],
+  };
+
+  const JW_PACK_DEMO_UNITS = {
+    1: [
+      {
+        name: "数学思想方法",
+        lessons: [
+          ["video", "数形结合思想：用图形看懂数量关系", "10分15秒", ["数形结合思想 课后练习"], ["数形结合思想 课件"]],
+          ["video", "分类讨论思想：不重不漏地思考问题", "11分02秒", [], ["分类讨论思想 课件"]],
+          ["courseware", "转化与化归思想典型例题"],
+          ["paper", "数学思想方法 综合练习卷"],
+        ],
+      },
+      {
+        name: "数学文化与趣味数学",
+        lessons: [
+          ["video", "斐波那契数列与黄金分割", "9分40秒", ["斐波那契数列 探究任务单"], []],
+          ["video", "高斯求和的故事", "8分26秒", [], ["高斯求和 课件"]],
+          ["video", "从勾股定理看数学之美", "10分50秒"],
+          ["paper", "趣味数学 闯关测试卷"],
+        ],
+      },
+    ],
+    2: [
+      {
+        name: "数列通项与求和（冲刺）",
+        lessons: [
+          ["video", "由递推关系求通项的常用方法", "15分20秒", ["递推求通项 提高题"], ["数列递推求通项 讲义"]],
+          ["video", "错位相减法求和的规范步骤", "13分35秒"],
+          ["video", "裂项相消法求和与放缩技巧", "16分08秒", ["裂项相消 压轴训练"], []],
+          ["courseware", "数列求和方法归纳与对比"],
+          ["paper", "数列通项与求和 冲刺测试卷"],
+        ],
+      },
+      {
+        name: "数列综合（压轴）",
+        lessons: [
+          ["video", "数列与函数的综合问题", "14分42秒", [], ["数列的函数特性 动态演示"]],
+          ["video", "数列不等式的证明策略", "17分10秒"],
+          ["video", "数列中的存在性与探究性问题", "15分55秒", ["数列探究题 精选"], []],
+          ["video", "数列与数学归纳法", "12分30秒"],
+          ["paper", "数列 压轴题专项训练卷"],
+        ],
+      },
+    ],
+    3: [
+      {
+        name: "等差数列",
+        lessons: [
+          ["video", "等差数列的概念与通项公式", "11分20秒", [], ["等差数列 课件"]],
+          ["video", "等差数列的前 n 项和", "12分05秒", ["等差数列求和 基础练习"], []],
+          ["paper", "等差数列 课后巩固卷"],
+        ],
+      },
+      {
+        name: "等比数列",
+        lessons: [
+          ["video", "等比数列的概念与通项公式", "11分48秒"],
+          ["courseware", "等差数列与等比数列性质对比"],
+          ["paper", "等比数列 基础达标卷"],
+        ],
+      },
+    ],
+    4: [
+      {
+        name: "认识数列",
+        lessons: [
+          ["video", "从生活中的排列认识数列", "7分45秒", [], ["生活中的数列 课件"]],
+          ["video", "什么是数列的项与项数", "8分10秒"],
+          ["video", "用列表和图象表示数列", "7分58秒", ["数列表示法 小练习（5题）"], []],
+          ["video", "数列的通项公式是什么", "8分36秒"],
+          ["courseware", "数列基本概念图解卡片"],
+          ["paper", "数列入门小测（10题）"],
+        ],
+      },
+      {
+        name: "等差数列入门",
+        lessons: [
+          ["video", "手把手教你找等差数列的公差", "9分12秒", [], ["找公差步骤 课件"]],
+          ["video", "等差数列通项公式 an=a1+(n-1)d", "9分30秒"],
+          ["video", "等差中项是什么", "8分05秒"],
+          ["video", "等差数列求和的基本方法", "10分20秒", ["等差数列求和（基础10题）"], []],
+          ["courseware", "等差数列易错点汇总"],
+          ["paper", "等差数列 基础过关卷"],
+        ],
+      },
+    ],
+  };
+
+  function courseUnitsKey(row) {
+    return manageScope === "jw" && row?.jwTitle ? "jwScheduleUnits" : "scheduleUnits";
   }
 
+  function getCourseUnits(row) {
+    return row ? row[courseUnitsKey(row)] : undefined;
+  }
+
+  function assignCourseEdit(row, patch) {
+    const { title, scheduleUnits: units, ...rest } = patch;
+    Object.assign(row, rest);
+    if (title !== undefined) {
+      if (manageScope === "jw" && row.jwTitle) row.jwTitle = title;
+      else row.title = title;
+    }
+    if (units !== undefined) row[courseUnitsKey(row)] = units;
+  }
+
+  function buildDemoScheduleUnits(row) {
+    const demo = courseUnitsKey(row) === "jwScheduleUnits" ? JW_PACK_DEMO_UNITS : PACK_DEMO_UNITS;
+    const units = demo[row?.id] || demo[1];
+    return units.map((unit) => ({
+      id: scheduleUnitSeq++,
+      customName: unit.name,
+      open: true,
+      editing: false,
+      lessons: unit.lessons.map(([type, name, duration, homeworks = [], coursewares = []]) =>
+        type === "video"
+          ? { name, duration, homeworks, coursewares }
+          : { name, duration: "—", homeworks: [], coursewares: [], resourceType: type }
+      ),
+    }));
+  }
+
+  function isLegacyDemoUnits(units) {
+    return (units || []).some((unit) =>
+      (unit.lessons || []).some((lesson) => /^预习报告第\d+题$/.test(lesson?.name || ""))
+    );
+  }
   function ensureCourseScheduleUnits(row) {
     if (!row) return [];
-    if (Array.isArray(row.scheduleUnits)) return row.scheduleUnits;
-    row.scheduleUnits = buildDemoScheduleUnits();
-    return row.scheduleUnits;
+    const key = courseUnitsKey(row);
+    if (Array.isArray(row[key])) return row[key];
+    row[key] = buildDemoScheduleUnits(row);
+    return row[key];
   }
 
   function syncSchedulePublishBtn() {
@@ -12247,7 +12500,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       const data = collectPublishForm();
       const systemPack = manageScope === "tc" && isTeacherNamedPack(row);
       if (!systemPack) {
-        row.title = data.title;
+        if (manageScope === "jw" && row.jwTitle) row.jwTitle = data.title;
+        else row.title = data.title;
         row.lessons = data.lessons;
       }
       row.grade = data.grade;
@@ -12264,7 +12518,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     scheduleMode = "create";
     scheduleDirty = false;
     fillPublishForm(row);
-    if (Array.isArray(row.scheduleUnits)) loadScheduleUnits(row.scheduleUnits);
+    if (Array.isArray(getCourseUnits(row))) loadScheduleUnits(getCourseUnits(row));
     setJiaowuNav("publish");
     setPublishStep(1);
     applyScheduleModeUI();
@@ -12287,7 +12541,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   function exitScheduleEdit() {
     if (editingPublishId != null) {
       const row = manageCourseList.find((item) => item.id === editingPublishId);
-      if (row && Array.isArray(row.scheduleUnits)) loadScheduleUnits(row.scheduleUnits);
+      if (row && Array.isArray(getCourseUnits(row))) loadScheduleUnits(getCourseUnits(row));
     }
     publishMode = "create";
     scheduleMode = "create";
@@ -12368,7 +12622,10 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
                         index === 0 && li === 0
                           ? `<button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-lesson-row" title="查看此处改动说明">改</button>`
                           : "";
-                      return `<li class="jw-unit__lesson" data-unit-id="${unit.id}" data-lesson-index="${li}" draggable="true">
+                      const hasPack =
+                        scheduleResourceType(lesson) === "video" &&
+                        ((lesson.homeworks || []).length > 0 || (lesson.coursewares || []).length > 0);
+                      return `<li class="jw-unit__lesson${hasPack ? "" : " is-single"}" data-unit-id="${unit.id}" data-lesson-index="${li}" draggable="true">
                         <div class="jw-unit__lesson-main">
                           ${renderScheduleLessonHtml(lesson, pinHtml)}
                         </div>
@@ -12571,12 +12828,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     return "选择资源视频";
   }
 
-  function teacherAddCourseSearchPlaceholder(type) {
-    if (type === "paper") return "请输入试卷名称";
-    if (type === "courseware") return "请输入课件名称";
-    return "请输入微课名称";
-  }
-
   function syncJwAddCourseTypeUI() {
     const select = $("#jw-add-course-resource-type");
     const label = $("#jw-add-course-pick-label");
@@ -12584,11 +12835,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (label) {
       label.innerHTML = `<span class="req">*</span>${jwAddCoursePickLabel(jwAddCourseResourceType)}：`;
     }
-    if (manageScope !== "tc") return;
-    const addRow = document.getElementById("tc-add-course-add-row");
-    if (addRow) addRow.hidden = jwAddCourseResourceType === "paper";
-    const search = document.getElementById("tc-add-course-search");
-    if (search) search.placeholder = teacherAddCourseSearchPlaceholder(jwAddCourseResourceType);
+    const upload = $("#jw-add-course-upload");
+    if (upload) upload.hidden = jwAddCourseResourceType === "paper";
   }
 
   function setJwAddCourseResourceType(type) {
@@ -12656,59 +12904,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     );
   }
 
-  function renderTeacherAddCoursePicker() {
-    const list = $("#jw-add-course-list");
-    const chosen = $("#jw-add-course-chosen");
-    const count = $("#jw-add-course-count");
-    const checkAll = document.getElementById("tc-add-course-all");
-    if (!list || !chosen || !count) return;
-    const items = filteredAddCourseItems();
-    const taken = takenTeacherAddCourseNames();
-    list.innerHTML = items.length
-      ? items
-          .map((item) => {
-            const disabled = taken.has(item.name);
-            return `<li>
-          <label class="xb-pick__item${disabled ? " is-disabled" : ""}">
-            <input type="checkbox" data-add-course-id="${item.index}" ${
-              disabled ? "disabled" : ""
-            } ${!disabled && addCourseSelected.has(item.index) ? "checked" : ""} />
-            <span title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</span>
-          </label>
-        </li>`;
-          })
-          .join("")
-      : `<li class="jw-add-course__list-empty">${
-          jwAddCourseResourceType === "paper"
-            ? "暂无试卷资料"
-            : jwAddCourseResourceType === "courseware"
-              ? "暂无课件资料"
-              : "暂无视频资料"
-        }</li>`;
-    const selectedItems = getJwAddCourseSelectedItems();
-    count.textContent = `已选择 (${selectedItems.length})`;
-    chosen.innerHTML = selectedItems
-      .map(
-        (item) => `<li class="xb-pick__chip">
-          <span title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</span>
-          <button type="button" class="xb-pick__remove" data-add-course-remove="${item.index}" aria-label="移除">×</button>
-        </li>`
-      )
-      .join("");
-    if (checkAll) {
-      const selectable = items.filter((item) => !taken.has(item.name));
-      const checkedVisible = selectable.filter((item) => addCourseSelected.has(item.index)).length;
-      checkAll.disabled = selectable.length === 0;
-      checkAll.checked = selectable.length > 0 && checkedVisible === selectable.length;
-      checkAll.indeterminate = checkedVisible > 0 && checkedVisible < selectable.length;
-    }
-  }
-
   function renderAddCoursePicker() {
-    if (manageScope === "tc") {
-      renderTeacherAddCoursePicker();
-      return;
-    }
     const list = $("#jw-add-course-list");
     const chosen = $("#jw-add-course-chosen");
     const count = $("#jw-add-course-count");
@@ -12720,18 +12916,20 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
         : jwAddCourseResourceType === "courseware"
           ? "暂无课件资料"
           : "暂无视频资料";
+    const taken = manageScope === "tc" ? takenTeacherAddCourseNames() : new Set();
     list.innerHTML = items.length
       ? items
-          .map(
-            (item) => `<li>
-          <label class="jw-add-course__item">
-            <input type="checkbox" data-add-course-id="${item.index}" ${
-              addCourseSelected.has(item.index) ? "checked" : ""
+          .map((item) => {
+            const disabled = taken.has(item.name);
+            return `<li>
+          <label class="jw-add-course__item${disabled ? " is-disabled" : ""}">
+            <input type="checkbox" data-add-course-id="${item.index}" ${disabled ? "disabled" : ""} ${
+              !disabled && addCourseSelected.has(item.index) ? "checked" : ""
             } />
             <span title="${escapeAttr(item.name)}">${escapeAttr(item.name)}</span>
           </label>
-        </li>`
-          )
+        </li>`;
+          })
           .join("")
       : `<li class="jw-add-course__list-empty">${emptyText}</li>`;
     const selectedItems = getJwAddCourseSelectedItems();
@@ -12922,36 +13120,16 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
         openAddModal("jwAddCourse");
         return;
       }
-      // 试卷：直接进入试卷列表；课件/视频：先进入资源库/本地上传中间页
+      // 试卷：直接进入试卷列表；课件/视频：直接进入本地上传
       if (jwAddCourseResourceType === "paper") {
         openHwModalForJwPick();
         return;
       }
       openAddModal("jwAddCourse");
     });
-    document.getElementById("tc-add-course-all")?.addEventListener("change", (event) => {
-      if (manageScope !== "tc") return;
-      const taken = takenTeacherAddCourseNames();
-      const items = filteredAddCourseItems().filter((item) => !taken.has(item.name));
-      if (event.target.checked) {
-        let capped = false;
-        items.forEach((item) => {
-          if (addCourseSelected.size >= ADD_COURSE_MAX) {
-            capped = true;
-            return;
-          }
-          addCourseSelected.add(item.index);
-        });
-        if (capped) showToast(`最多选择${ADD_COURSE_MAX}个`);
-      } else {
-        items.forEach((item) => addCourseSelected.delete(item.index));
-      }
-      renderTeacherAddCoursePicker();
-    });
-    document.getElementById("tc-add-course-clear")?.addEventListener("click", () => {
-      if (manageScope !== "tc") return;
-      addCourseSelected.clear();
-      renderTeacherAddCoursePicker();
+    bindManageControl("jw-add-course-upload", "click", () => {
+      if (jwAddCourseResourceType === "paper") return;
+      openAddModal("jwAddCourse");
     });
     bindManageControl("jw-add-course-group-toggle", "click", () => {
       const group = $(".jw-add-course__group");
@@ -13111,7 +13289,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     setGradeSubjectLocked(false);
     if (row && typeof row === "object" && row.id != null) {
       fillPublishForm(row);
-      if (Array.isArray(row.scheduleUnits)) loadScheduleUnits(row.scheduleUnits);
+      if (Array.isArray(getCourseUnits(row))) loadScheduleUnits(getCourseUnits(row));
     } else {
       resetPublishForm();
       scheduleUnits.length = 0;
@@ -13560,7 +13738,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const localHwRow = $("#xb-local-hw-row");
     const localCwRow = $("#xb-local-cw-row");
     const fromJw = addModalSource === "jwAddCourse";
-    const teacherUpload = fromJw && manageScope === "tc";
     const isPaper = addResourceType === "paper";
     const isCourseware = addResourceType === "courseware";
     const isVideo = !isPaper && !isCourseware;
@@ -13570,13 +13747,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (typeSelect) typeSelect.value = addResourceType;
     if (localTypeSelect) localTypeSelect.value = addResourceType;
     if (title) {
-      title.textContent = teacherUpload
-        ? isCourseware
-          ? "添加课件"
-          : "添加视频资源"
-        : fromJw && isVideo
-          ? "添加视频资源"
-          : "新增";
+      title.textContent = fromJw ? (isCourseware ? "添加课件" : "添加视频资源") : "新增";
     }
     if (label) label.innerHTML = `<i class="xb-required">*</i>${resourceFieldLabel(addResourceType)}:`;
     if (localLabel) {
@@ -13586,7 +13757,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     if (localFileRow) localFileRow.hidden = isPaper;
     if (localNameRow) localNameRow.hidden = isPaper;
     if (localResourcePick) localResourcePick.hidden = !isPaper;
-    const placeUpload = teacherUpload && !!tcPlaceAddDirId;
+    const placeUpload = fromJw && manageScope === "tc" && !!tcPlaceAddDirId;
     if (localHwRow) localHwRow.hidden = !isVideo || placeUpload;
     if (localCwRow) localCwRow.hidden = !isVideo || placeUpload;
     syncLocalFileAcceptUI();
@@ -13643,11 +13814,11 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     syncResourceTypeUI();
     renderLocalResourceList();
     setJwStackClass(addModalSource === "jwAddCourse");
-    const teacherUpload = manageScope === "tc" && addModalSource === "jwAddCourse";
-    modal.classList.toggle("is-teacher-upload", teacherUpload);
+    const directUpload = addModalSource === "jwAddCourse";
+    modal.classList.toggle("is-teacher-upload", directUpload);
     modal.hidden = false;
     modal.classList.add("is-open");
-    setAddTab(teacherUpload ? "local" : "library");
+    setAddTab(directUpload ? "local" : "library");
   }
 
   function closeAddModal() {
@@ -15035,8 +15206,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       }
       const row = manageCourseList.find((item) => item.id === editingPublishId);
       if (row) {
-        row.scheduleUnits = snapshotUnitsForCourse();
-        const lessonCount = row.scheduleUnits.reduce(
+        row[courseUnitsKey(row)] = snapshotUnitsForCourse();
+        const lessonCount = getCourseUnits(row).reduce(
           (n, unit) => n + (unit.lessons?.length || 0),
           0
         );
@@ -15072,7 +15243,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     };
     if (editingPublishId != null) {
       const row = manageCourseList.find((item) => item.id === editingPublishId);
-      if (row) Object.assign(row, published);
+      if (row) assignCourseEdit(row, published);
     } else {
       manageCourseList.unshift({
         id: manageListSeq++,
@@ -15842,9 +16013,13 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       manageCourseList.length = 0;
       manageCourseList.push(
         ...saved.manageCourseList
+          .map((saved) => ({ ...saved, ...(TEACHER_SEED_PATCHES[saved.title] || {}) }))
           .map((row) => ({
             ...row,
+            title: MANAGE_SEED_TITLE_RENAMES[row.title] || row.title,
+            jwTitle: row.jwTitle || JW_SEED_TITLES[row.id],
             source: row.source === "teacher" ? "teacher" : row.source || "jw",
+            scheduleUnits: isLegacyDemoUnits(row.scheduleUnits) ? undefined : row.scheduleUnits,
           }))
           .filter((row) => !isTeacherNameDirectory(row))
       );

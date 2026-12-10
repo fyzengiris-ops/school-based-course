@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>校本课 · 原型框架 V0.8.5</title>
+    <title>拓展学习 · 原型框架 V0.8.5</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./css/style.css?v=085-pad-search-inline" />
-    <link rel="stylesheet" href="./css/teacher-lib.css?v=09-trim-tabs" />
+    <link rel="stylesheet" href="./css/style.css?v=09-tc-chip-14px" />
+    <link rel="stylesheet" href="./css/teacher-lib.css?v=09-ld-packdim" />
     <link rel="stylesheet" href="./css/prd.css?v=085-req-toggle" />
   </head>
   <body data-terminal="pc" data-mode="proto">
     <!-- 业务流程：角落「流程」可回看；默认直接进产品方案 -->
-    <section class="proto-flow" id="proto-flow" aria-label="校本课业务流程图" hidden>
+    <section class="proto-flow" id="proto-flow" aria-label="拓展学习业务流程图" hidden>
       <div class="proto-flow__inner">
         <header class="proto-flow__head">
           <h1 class="proto-flow__title">业务流程图</h1>
@@ -156,7 +156,7 @@
               title="本期新增入口"
             >
               <span class="module-chip__icon" aria-hidden="true">▶</span>
-              <span class="module-chip__name">校本课</span>
+              <span class="module-chip__name">拓展学习</span>
             </button>
             <button
               type="button"
@@ -201,7 +201,7 @@
               <button type="button" class="res-usage-use" data-action="open-res-use" aria-label="使用"></button>
             </div>
             <div class="res-share-tags" id="res-share-tags" hidden>
-              <span class="res-share-tag" data-share-tag="xiaoben" hidden>校本课已分享</span>
+              <span class="res-share-tag" data-share-tag="xiaoben" hidden>拓展学习已分享</span>
               <span class="res-share-tag" data-share-tag="school" hidden>校本资源库已分享</span>
               <span class="res-share-tag" data-share-tag="leke" hidden>乐课已分享</span>
               <span class="res-share-tag" data-share-tag="region" hidden>区域资源库已分享</span>
@@ -252,14 +252,14 @@
                     <span class="res-share-label"><i class="xb-required">*</i>分享应用：</span>
                     <select class="xb-select res-share-control" id="res-share-app" aria-label="分享应用">
                       <option value="library" selected>资源库</option>
-                      <option value="xiaoben">校本课</option>
+                      <option value="xiaoben">拓展学习</option>
                     </select>
                   </div>
                   <div id="res-share-library">
                     <div class="res-share-row">
                       <span class="res-share-label"><i class="xb-required">*</i>分享至：</span>
                       <div class="res-share-checks" data-upload-purpose>
-                        <label class="res-share-check--xiaoben" data-req-anchor="myres.share-single"><input type="checkbox" name="share-to" value="xiaoben" /> 分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></label>
+                        <label class="res-share-check--xiaoben" data-req-anchor="myres.share-single"><input type="checkbox" name="share-to" value="xiaoben" /> 分享至拓展学习<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至拓展学习说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【拓展学习】应用处，自主学习分享的资源</span></span></label>
                         <label><input type="checkbox" name="share-to" value="school" /> 分享至校本资源库</label>
                         <label><input type="checkbox" name="share-to" value="leke" /> 分享至乐课资源库</label>
                         <label><input type="checkbox" name="share-to" value="region" /> 分享至区域资源库</label>
@@ -324,7 +324,7 @@
                           <button type="button" class="res-share-new-pack" id="res-share-new-pack">新建资源包</button>
                           <span class="res-share-help res-share-help--pack">
                             <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
-                            <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                            <span class="res-share-help__tip" role="tooltip">您所教班级中已开通拓展学习的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
                           </span>
                         </span>
                       </div>
@@ -333,7 +333,7 @@
                       <span class="res-share-label" id="res-share-tree-label"><i class="xb-required">*</i><span data-share-tree-label>存放位置</span>：</span>
                       <div class="res-share-place-body">
                         <div class="res-share-mode" id="res-share-mode-row" hidden>
-                          <select class="xb-select res-share-control" id="res-share-mode" aria-label="校本课分享方式">
+                          <select class="xb-select res-share-control" id="res-share-mode" aria-label="拓展学习分享方式">
                             <option value="learner" selected>按学习对象分享</option>
                             <option value="pack">按资源包分享</option>
                           </select>
@@ -488,7 +488,7 @@
                                   <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
                                   <span class="res-share-help res-share-help--pack">
                                     <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
-                                    <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                                    <span class="res-share-help__tip" role="tooltip">您所教班级中已开通拓展学习的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
                                   </span>
                                 </span>
                               </div>
@@ -598,7 +598,7 @@
                           <path d="M8 28h48v22a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V28z" fill="#3ec4b8" />
                         </svg>
                       </span>
-                      <span class="res-use-card__name">分享至校本课<span class="res-share-help res-share-help--card"><span class="res-share-help__btn" aria-hidden="true">?</span><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></span>
+                      <span class="res-use-card__name">分享至拓展学习<span class="res-share-help res-share-help--card"><span class="res-share-help__btn" aria-hidden="true">?</span><span class="res-share-help__tip" role="tooltip">学生端可在【拓展学习】应用处，自主学习分享的资源</span></span></span>
                     </button>
                   </div>
                 </div>
@@ -640,7 +640,7 @@
                               <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
                               <span class="res-share-help res-share-help--pack">
                                 <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
-                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通拓展学习的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
                               </span>
                             </span>
                           </div>
@@ -784,7 +784,7 @@
                         <input type="checkbox" name="upload-share-to" value="personal" checked disabled />
                         保存至个人资源库
                       </label>
-                      <label><input type="checkbox" name="upload-share-to" value="xiaoben" /> 分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></label>
+                      <label><input type="checkbox" name="upload-share-to" value="xiaoben" /> 分享至拓展学习<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至拓展学习说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【拓展学习】应用处，自主学习分享的资源</span></span></label>
                       <label><input type="checkbox" name="upload-share-to" value="school" /> 分享至校本资源库</label>
                       <label><input type="checkbox" name="upload-share-to" value="leke" /> 分享至乐课资源库</label>
                       <label><input type="checkbox" name="upload-share-to" value="region" /> 分享至区域资源库</label>
@@ -846,9 +846,9 @@
                   <section class="res-upload-block" data-upload-share-xiaoben hidden>
                     <div class="res-upload-xb">
                       <div class="res-upload-xb__head">
-                        <h3 class="res-upload-block__title">分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></h3>
+                        <h3 class="res-upload-block__title">分享至拓展学习<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至拓展学习说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【拓展学习】应用处，自主学习分享的资源</span></span></h3>
                         <div class="res-upload-xb__mode-row">
-                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="校本课分享方式">
+                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="拓展学习分享方式">
                             <label>
                               <input type="radio" name="upload-share-mode-cw" value="learner" data-upload-share-mode checked />
                               按学习对象分享
@@ -863,7 +863,7 @@
                               <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
                               <span class="res-share-help res-share-help--pack">
                                 <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
-                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通拓展学习的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
                               </span>
                             </span>
                           </div>
@@ -958,7 +958,7 @@
                         <input type="checkbox" name="upload-share-to" value="personal" checked disabled />
                         保存至个人资源库
                       </label>
-                      <label><input type="checkbox" name="upload-share-to" value="xiaoben" /> 分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></label>
+                      <label><input type="checkbox" name="upload-share-to" value="xiaoben" /> 分享至拓展学习<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至拓展学习说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【拓展学习】应用处，自主学习分享的资源</span></span></label>
                       <label><input type="checkbox" name="upload-share-to" value="school" /> 分享至校本资源库</label>
                       <label><input type="checkbox" name="upload-share-to" value="leke" /> 分享至乐课资源库</label>
                       <label><input type="checkbox" name="upload-share-to" value="region" /> 分享至区域资源库</label>
@@ -1028,9 +1028,9 @@
                   <section class="res-upload-block" data-upload-share-xiaoben hidden>
                     <div class="res-upload-xb">
                       <div class="res-upload-xb__head">
-                        <h3 class="res-upload-block__title">分享至校本课<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至校本课说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【校本课】应用处，自主学习分享的资源</span></span></h3>
+                        <h3 class="res-upload-block__title">分享至拓展学习<span class="res-share-help res-share-help--field"><button type="button" class="res-share-help__btn" aria-label="分享至拓展学习说明">?</button><span class="res-share-help__tip" role="tooltip">学生端可在【拓展学习】应用处，自主学习分享的资源</span></span></h3>
                         <div class="res-upload-xb__mode-row">
-                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="校本课分享方式">
+                          <div class="res-upload-radios res-upload-xb__radios" role="radiogroup" aria-label="拓展学习分享方式">
                             <label>
                               <input type="radio" name="upload-share-mode-video" value="learner" data-upload-share-mode checked />
                               按学习对象分享
@@ -1045,7 +1045,7 @@
                               <button type="button" class="res-share-new-pack" data-upload-share-new-pack>新建资源包</button>
                               <span class="res-share-help res-share-help--pack">
                                 <button type="button" class="res-share-help__btn" aria-label="新建资源包说明">?</button>
-                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通校本课的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
+                                <span class="res-share-help__tip" role="tooltip">您所教班级中已开通拓展学习的学生，可学习新建资源包里面的资源（若需要调整可学习资源的学生名单，可通过【学生名单】修改）</span>
                               </span>
                             </span>
                           </div>
@@ -1119,7 +1119,7 @@
               title="本期新增入口"
             >
               <span class="module-chip__icon" aria-hidden="true">▶</span>
-              <span class="module-chip__name">校本课</span>
+              <span class="module-chip__name">拓展学习</span>
             </button>
           </div>
 
@@ -1136,12 +1136,12 @@
             <div class="role-menu__muted">其他身份仅示意，本期不切换</div>
           </div>
 
-          <!-- 教师端：自习室/校本课 · 资源列表（改自点播库） -->
-          <div class="xb-page" id="pc-teacher-lib" aria-label="教师-自习室校本课">
+          <!-- 教师端：自习室/拓展学习 · 资源列表（改自点播库） -->
+          <div class="xb-page" id="pc-teacher-lib" aria-label="教师-自习室拓展学习">
             <header class="xb-header">
               <div class="xb-brand-wrap">
               <button type="button" class="xb-brand" id="pc-back" title="返回乐课首页">
-                <!-- 自习室/校本课 图标：书桌 + 书本，区别于空中课堂播放标 -->
+                <!-- 自习室/拓展学习 图标：书桌 + 书本，区别于空中课堂播放标 -->
                 <svg class="xb-brand__icon" viewBox="0 0 32 32" aria-hidden="true">
                   <rect width="32" height="32" rx="8" fill="#1eb8a8" />
                   <path
@@ -1157,7 +1157,7 @@
                   <circle cx="23.2" cy="11.2" r="2.4" fill="#fff" opacity="0.9" />
                   <path d="M22.4 11.2h1.6M23.2 10.4v1.6" stroke="#1eb8a8" stroke-width="1.2" stroke-linecap="round" />
                 </svg>
-                <span class="xb-brand__name">校本课</span>
+                <span class="xb-brand__name">拓展学习</span>
               </button>
               <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-teacher-lib" title="查看此处改动说明">改</button>
               </div>
@@ -1169,12 +1169,12 @@
             </header>
 
             <div class="xb-body">
-              <aside class="xb-side">
+              <aside class="xb-side" hidden>
                 <button type="button" class="xb-side__item" data-jw-nav="place" id="tc-place-nav" hidden>蒋雯</button>
                 <button type="button" class="xb-side__item is-active" data-jw-nav="manage">资源包管理</button>
                 <button type="button" class="xb-side__item" data-jw-nav="lib" hidden>资源库</button>
               </aside>
-              <div class="xb-main xb-main--with-side">
+              <div class="xb-main xb-main--solo">
                 <div class="xb-card xb-card--auto xb-card--manage tc-place-card" data-jw-panel="place" hidden>
                   <div class="tc-place-head">
                     <h2 class="tc-place-title" id="tc-place-title">蒋雯</h2>
@@ -1192,7 +1192,9 @@
                 </div>
                 <!-- 教师端资源包管理：复制自教务，后续可单独调整 -->
 <div class="xb-card xb-card--auto xb-card--manage" data-jw-panel="manage">
-                  <div class="jw-manage-head">
+                  <div class="jw-manage-head tc-manage-head">
+                    <div class="tc-manage-head__title">
+                      <h2 class="tc-manage-head__name">资源包管理</h2>                    </div>
                     <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-manage" title="查看此处改动说明">改</button>
                     <button type="button" class="xb-btn xb-btn--primary" id="tc-publish-btn">发布资源包</button>
                   </div>
@@ -1343,10 +1345,10 @@
 
                     <div class="jw-learn-data-dim-bar">
                       <div class="jw-learn-data-dims" role="group" aria-label="查看维度">
-                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="course" hidden>学校</button>
+                        <button type="button" class="jw-learn-data-dim is-active" data-learn-data-dim="course">资源包</button>
                         <button type="button" class="jw-learn-data-dim" data-learn-data-dim="grade" hidden>年级</button>
-                        <button type="button" class="jw-learn-data-dim is-active" data-learn-data-dim="class">班级</button>
-                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>资源</button>
+                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>资源包</button>
+                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="class">班级</button>
                       </div>
                       <button type="button" class="xb-btn xb-btn--ghost jw-learn-data-export" id="tc-learn-data-export">
                         <span class="jw-learn-data-export__icon" aria-hidden="true">⇩</span>
@@ -1505,8 +1507,8 @@
                             class="jw-learners-mode-tip"
                             tabindex="0"
                             role="img"
-                            aria-label="学生登录本校已开通【校本课】的设备后，即可学习资源"
-                            data-tip="学生登录本校已开通【校本课】的设备后，即可学习资源"
+                            aria-label="学生登录本校已开通【拓展学习】的设备后，即可学习资源"
+                            data-tip="学生登录本校已开通【拓展学习】的设备后，即可学习资源"
                           >?</span>
                         </label>
                         <span
@@ -1588,7 +1590,7 @@
 
                   <div class="jw-learners-device-tip" data-learners-device-panel hidden>
                     <p class="jw-learners-device-tip__text">
-                      学生登录本校已开通【校本课】的设备后，即可学习资源
+                      学生登录本校已开通【拓展学习】的设备后，即可学习资源
                     </p>
                   </div>
                 </div>
@@ -1613,21 +1615,6 @@
                     <li class="jw-import-step">
                       <div class="jw-import-step__head">
                         <span class="jw-import-step__num">1</span>
-                        <span class="jw-import-step__title">选择学科</span>
-                      </div>
-                      <div class="jw-import-step__body">
-                        <label class="jw-import-subject">
-                          <span class="req">*</span>选择学科：
-                          <label class="jw-check">
-                            <input type="checkbox" id="tc-import-subject" checked />
-                            <span id="tc-import-subject-label">语文</span>
-                          </label>
-                        </label>
-                      </div>
-                    </li>
-                    <li class="jw-import-step">
-                      <div class="jw-import-step__head">
-                        <span class="jw-import-step__num">2</span>
                         <span class="jw-import-step__title">下载模板</span>
                       </div>
                       <div class="jw-import-step__body jw-import-dl-row">
@@ -1640,7 +1627,7 @@
                     </li>
                     <li class="jw-import-step">
                       <div class="jw-import-step__head">
-                        <span class="jw-import-step__num">3</span>
+                        <span class="jw-import-step__num">2</span>
                         <span class="jw-import-step__title" id="tc-import-step3-title">上传学生名单</span>
                       </div>
                       <div class="jw-import-step__body">
@@ -1688,7 +1675,7 @@
                       <div class="jw-add-learner-modes">
                         <label class="jw-radio">
                           <input type="radio" name="tc-add-learner-mode" value="school" checked />
-                          <span>选择本校学生添加</span>
+                          <span>选择学生添加</span>
                         </label>
                         <label class="jw-radio">
                           <input type="radio" name="tc-add-learner-mode" value="lehao" />
@@ -1880,7 +1867,7 @@
                             type="text"
                             id="tc-pub-name"
                             maxlength="100"
-                            value="自适应-校本课"
+                            value="自适应-拓展学习"
                             aria-label="资源包名称"
                           />
                           <span class="jw-publish-count" id="tc-pub-name-count">7 / 100</span>
@@ -1927,8 +1914,8 @@
                       <h3 class="jw-publish-block__title">其他</h3>
                       <div class="jw-publish-row jw-publish-row--top">
                         <label class="jw-publish-label">
-                          学习方式
-                          <button type="button" class="jw-tip-btn" data-tip="learn" aria-label="学习方式说明">?</button>
+                          视频学习方式
+                          <button type="button" class="jw-tip-btn" data-tip="learn" aria-label="视频学习方式说明">?</button>
                           ：
                         </label>
                         <div class="jw-publish-control">
@@ -1974,7 +1961,7 @@
                         </div>
                       </div>
                       <div class="jw-publish-row">
-                        <label class="jw-publish-label">作业批改：</label>
+                        <label class="jw-publish-label">作业批改方式：</label>
                         <div class="jw-publish-control">
                           <div class="jw-radio-line">
                             <label class="jw-radio">
@@ -2175,41 +2162,48 @@
                   <div class="jw-add-course__label-row jw-add-course__type-row">
                     <span class="jw-add-course__label">资源类型：</span>
                     <select class="xb-select" id="tc-add-course-resource-type" aria-label="资源类型">
-                      <option value="video">视频</option>
-                      <option value="paper">试卷</option>
                       <option value="courseware" selected>课件</option>
+                      <option value="paper">试卷</option>
+                      <option value="video">视频</option>
                     </select>
                     <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-1" title="查看新增说明">新增1</span>
+                    <button type="button" class="jw-add-course__upload" id="tc-add-course-upload">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                        <path d="M7 9.5V2.5M4 5.2 7 2.2l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 9.5v1.8c0 .4.3.7.7.7h8.6c.4 0 .7-.3.7-.7V9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      </svg>
+                      本地上传
+                    </button>
                   </div>
-                  <div class="jw-add-course__label-row" id="tc-add-course-add-row">
+                  <div class="jw-add-course__label-row" id="tc-add-course-pick-row" hidden>
                     <span class="jw-add-course__label" id="tc-add-course-pick-label"><span class="req">*</span>选择资源视频：</span>
                     <button type="button" class="jw-add-course__add-link" id="tc-add-course-open-pick">
                       <span class="jw-add-course__add-plus">+</span>添加
                     </button>
                   </div>
-                  <div class="xb-pick tc-course-pick" id="tc-add-course-picker">
-                    <div class="xb-pick__left">
-                      <div class="xb-pick__search">
-                        <input id="tc-add-course-search" type="text" placeholder="请输入课件名称" />
-                        <button type="button" class="xb-pick__search-btn" id="tc-add-course-search-btn" aria-label="搜索">
+                  <div class="jw-add-course__picker" id="tc-add-course-picker">
+                    <div class="jw-add-course__left">
+                      <div class="jw-add-course__search">
+                        <input id="tc-add-course-search" type="text" placeholder="请输入关键词" />
+                        <button type="button" class="jw-add-course__search-btn" id="tc-add-course-search-btn" aria-label="搜索">
                           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                             <circle cx="6" cy="6" r="4.5" stroke="#999" stroke-width="1.4"/>
                             <path d="M9.4 9.4L12.2 12.2" stroke="#999" stroke-width="1.4" stroke-linecap="round"/>
                           </svg>
                         </button>
                       </div>
-                      <label class="xb-pick__all">
-                        <input type="checkbox" id="tc-add-course-all" />
-                        全选
-                      </label>
-                      <ul class="xb-pick__list" id="tc-add-course-list"></ul>
-                    </div>
-                    <div class="xb-pick__right">
-                      <div class="xb-pick__right-head">
-                        <span id="tc-add-course-count">已选择 (0)</span>
-                        <button type="button" class="xb-pick__clear" id="tc-add-course-clear">清空</button>
+                      <div class="jw-add-course__group">
+                        <button type="button" class="jw-add-course__group-toggle" id="tc-add-course-group-toggle" aria-expanded="true">
+                          <span class="jw-add-course__group-caret">∨</span>尚未分组
+                        </button>
+                        <ul class="jw-add-course__list" id="tc-add-course-list"></ul>
                       </div>
-                      <ul class="xb-pick__chosen" id="tc-add-course-chosen"></ul>
+                    </div>
+                    <div class="jw-add-course__right">
+                      <div class="jw-add-course__right-head">
+                        <span id="tc-add-course-count">已选择(0/20)</span>
+                      </div>
+                      <ul class="jw-add-course__chosen" id="tc-add-course-chosen"></ul>
                     </div>
                   </div>
                 </div>
@@ -2222,8 +2216,8 @@
 
           </div>
 
-          <!-- 教务端：自习室/校本课 · 资源库（改自点播库） -->
-          <div class="xb-page xb-page--jiaowu" id="pc-jiaowu-lib" aria-label="教务-自习室校本课">
+          <!-- 教务端：自习室/拓展学习 · 资源库（改自点播库） -->
+          <div class="xb-page xb-page--jiaowu" id="pc-jiaowu-lib" aria-label="教务-自习室拓展学习">
             <header class="xb-header">
               <div class="xb-brand-wrap">
               <button type="button" class="xb-brand" id="pc-jiaowu-back" title="返回乐课首页">
@@ -2242,7 +2236,7 @@
                   <circle cx="23.2" cy="11.2" r="2.4" fill="#fff" opacity="0.9" />
                   <path d="M22.4 11.2h1.6M23.2 10.4v1.6" stroke="#1eb8a8" stroke-width="1.2" stroke-linecap="round" />
                 </svg>
-                <span class="xb-brand__name">校本课</span>
+                <span class="xb-brand__name">拓展学习</span>
               </button>
               <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-lib" title="查看此处改动说明">改</button>
               </div>
@@ -2285,15 +2279,12 @@
                         />
                       </label>
                       <label class="xb-field" id="jw-manage-grade-field">
-                        <span class="xb-field__label" id="jw-manage-grade-label">年级:</span>
-                        <select class="xb-select" id="jw-manage-grade-select" aria-label="年级">
+                        <span class="xb-field__label" id="jw-manage-grade-label">学段:</span>
+                        <select class="xb-select" id="jw-manage-grade-select" aria-label="学段">
                           <option selected>全部</option>
-                          <option>一年级</option>
-                          <option>二年级</option>
-                          <option>三年级</option>
-                          <option>四年级</option>
-                          <option>五年级</option>
-                          <option>六年级</option>
+                          <option>小学</option>
+                          <option>初中</option>
+                          <option>高中</option>
                         </select>
                       </label>
                       <label class="xb-field">
@@ -2364,7 +2355,7 @@
                           </th>
                           <th class="col-minfo">资源包信息</th>
                           <th class="col-teacher" id="jw-manage-teacher-col" hidden>教师</th>
-                          <th class="col-grade" id="jw-manage-grade-col">年级</th>
+                          <th class="col-grade" id="jw-manage-grade-col">学段</th>
                           <th class="col-subject">学科</th>
                           <th class="col-lessons">总课时数</th>
                           <th class="col-learners">学习人数</th>
@@ -2429,7 +2420,7 @@
                         <button type="button" class="jw-learn-data-dim is-active" data-learn-data-dim="course">学校</button>
                         <button type="button" class="jw-learn-data-dim" data-learn-data-dim="grade" hidden>年级</button>
                         <button type="button" class="jw-learn-data-dim" data-learn-data-dim="class">班级</button>
-                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>资源</button>
+                        <button type="button" class="jw-learn-data-dim" data-learn-data-dim="lesson" hidden>资源包</button>
                       </div>
                       <button type="button" class="xb-btn xb-btn--ghost jw-learn-data-export" id="jw-learn-data-export">
                         <span class="jw-learn-data-export__icon" aria-hidden="true">⇩</span>
@@ -2588,8 +2579,8 @@
                             class="jw-learners-mode-tip"
                             tabindex="0"
                             role="img"
-                            aria-label="学生登录本校已开通【校本课】的设备后，即可学习资源"
-                            data-tip="学生登录本校已开通【校本课】的设备后，即可学习资源"
+                            aria-label="学生登录本校已开通【拓展学习】的设备后，即可学习资源"
+                            data-tip="学生登录本校已开通【拓展学习】的设备后，即可学习资源"
                           >?</span>
                         </label>
                       </div>
@@ -2658,7 +2649,7 @@
 
                   <div class="jw-learners-device-tip" data-learners-device-panel hidden>
                     <p class="jw-learners-device-tip__text">
-                      学生登录本校已开通【校本课】的设备后，即可学习资源
+                      学生登录本校已开通【拓展学习】的设备后，即可学习资源
                     </p>
                   </div>
                 </div>
@@ -2683,21 +2674,6 @@
                     <li class="jw-import-step">
                       <div class="jw-import-step__head">
                         <span class="jw-import-step__num">1</span>
-                        <span class="jw-import-step__title">选择资源学科</span>
-                      </div>
-                      <div class="jw-import-step__body">
-                        <label class="jw-import-subject">
-                          <span class="req">*</span>选择学科：
-                          <label class="jw-check">
-                            <input type="checkbox" id="jw-import-subject" checked />
-                            <span id="jw-import-subject-label">语文</span>
-                          </label>
-                        </label>
-                      </div>
-                    </li>
-                    <li class="jw-import-step">
-                      <div class="jw-import-step__head">
-                        <span class="jw-import-step__num">2</span>
                         <span class="jw-import-step__title">下载模板</span>
                       </div>
                       <div class="jw-import-step__body jw-import-dl-row">
@@ -2710,7 +2686,7 @@
                     </li>
                     <li class="jw-import-step">
                       <div class="jw-import-step__head">
-                        <span class="jw-import-step__num">3</span>
+                        <span class="jw-import-step__num">2</span>
                         <span class="jw-import-step__title" id="jw-import-step3-title">上传学生名单</span>
                       </div>
                       <div class="jw-import-step__body">
@@ -2758,7 +2734,7 @@
                       <div class="jw-add-learner-modes">
                         <label class="jw-radio">
                           <input type="radio" name="jw-add-learner-mode" value="school" checked />
-                          <span>选择本校学生添加</span>
+                          <span>选择学生添加</span>
                         </label>
                         <label class="jw-radio">
                           <input type="radio" name="jw-add-learner-mode" value="lehao" />
@@ -3035,16 +3011,16 @@
                             type="text"
                             id="jw-pub-name"
                             maxlength="100"
-                            value="自适应-校本课"
+                            value="自适应-拓展学习"
                             aria-label="资源包名称"
                           />
                           <span class="jw-publish-count" id="jw-pub-name-count">7 / 100</span>
                         </div>
                       </div>
                       <div class="jw-publish-row">
-                        <label class="jw-publish-label"><span class="req">*</span>年级学科：</label>
+                        <label class="jw-publish-label"><span class="req">*</span>学段学科：</label>
                         <div class="jw-publish-control jw-publish-control--pair">
-                          <select class="jw-publish-select" id="jw-pub-grade" aria-label="年级">
+                          <select class="jw-publish-select" id="jw-pub-grade" aria-label="学段">
                             <option selected>初一</option>
                             <option>初二</option>
                             <option>初三</option>
@@ -3082,8 +3058,8 @@
                       <h3 class="jw-publish-block__title">其他</h3>
                       <div class="jw-publish-row jw-publish-row--top">
                         <label class="jw-publish-label">
-                          学习方式
-                          <button type="button" class="jw-tip-btn" data-tip="learn" aria-label="学习方式说明">?</button>
+                          视频学习方式
+                          <button type="button" class="jw-tip-btn" data-tip="learn" aria-label="视频学习方式说明">?</button>
                           ：
                         </label>
                         <div class="jw-publish-control">
@@ -3129,7 +3105,7 @@
                         </div>
                       </div>
                       <div class="jw-publish-row">
-                        <label class="jw-publish-label">作业批改：</label>
+                        <label class="jw-publish-label">作业批改方式：</label>
                         <div class="jw-publish-control">
                           <div class="jw-radio-line">
                             <label class="jw-radio">
@@ -3211,9 +3187,9 @@
                     <div class="xb-form-row" id="xb-resource-type-row">
                       <span class="xb-form-label">资源类型:</span>
                       <select class="xb-select" id="xb-resource-type" aria-label="资源类型">
-                        <option value="video">视频</option>
-                        <option value="paper">试卷</option>
                         <option value="courseware" selected>课件</option>
+                        <option value="paper">试卷</option>
+                        <option value="video">视频</option>
                       </select>
                       <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-1" title="查看新增说明">新增1</span>
                     </div>
@@ -3233,8 +3209,8 @@
                       <div class="xb-form-row" id="xb-local-resource-type-row">
                         <span class="xb-form-label">资源类型:</span>
                         <select class="xb-select" id="xb-local-resource-type" aria-label="资源类型">
-                          <option value="video">视频</option>
                           <option value="courseware" selected>课件</option>
+                          <option value="video">视频</option>
                         </select>
                         <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-1" title="查看新增说明">新增1</span>
                       </div>
@@ -3619,13 +3595,20 @@
                   <div class="jw-add-course__label-row jw-add-course__type-row">
                     <span class="jw-add-course__label">资源类型：</span>
                     <select class="xb-select" id="jw-add-course-resource-type" aria-label="资源类型">
-                      <option value="video">视频</option>
-                      <option value="paper">试卷</option>
                       <option value="courseware" selected>课件</option>
+                      <option value="paper">试卷</option>
+                      <option value="video">视频</option>
                     </select>
                     <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-1" title="查看新增说明">新增1</span>
+                    <button type="button" class="jw-add-course__upload" id="jw-add-course-upload">
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                        <path d="M7 9.5V2.5M4 5.2 7 2.2l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 9.5v1.8c0 .4.3.7.7.7h8.6c.4 0 .7-.3.7-.7V9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      </svg>
+                      本地上传
+                    </button>
                   </div>
-                  <div class="jw-add-course__label-row">
+                  <div class="jw-add-course__label-row" id="jw-add-course-pick-row" hidden>
                     <span class="jw-add-course__label" id="jw-add-course-pick-label"><span class="req">*</span>选择资源视频：</span>
                     <button type="button" class="jw-add-course__add-link" id="jw-add-course-open-pick">
                       <span class="jw-add-course__add-plus">+</span>添加
@@ -3809,12 +3792,12 @@
                   src="./assets/pad-student-home1.jpg?v=085-pad-notif"
                   alt="学生 PAD 首页"
                 />
-                <!-- 「更多」右侧新增【校本课】入口（风格对齐宫格图标） -->
+                <!-- 「更多」右侧新增【拓展学习】入口（风格对齐宫格图标） -->
                 <button
                   type="button"
                   class="pad-app pad-app--xiaoben"
                   data-action="open-pad-xiaoben"
-                  title="校本课"
+                  title="拓展学习"
                 >
                   <span class="pad-app__icon" aria-hidden="true">
                     <svg viewBox="0 0 64 64" focusable="false">
@@ -3844,10 +3827,10 @@
                       />
                     </svg>
                   </span>
-                  <span class="pad-app__name">校本课</span>
+                  <span class="pad-app__name">拓展学习</span>
                 </button>
                 <div class="pad-home-notif-mask" aria-hidden="true"></div>
-                <article class="pad-home-notif" aria-label="校本课通知">
+                <article class="pad-home-notif" aria-label="拓展学习通知">
                   <div class="pad-home-notif__head">
                     <span class="pad-home-notif__icon" aria-hidden="true">
                       <svg viewBox="0 0 64 64" focusable="false">
@@ -3877,7 +3860,7 @@
                         />
                       </svg>
                     </span>
-                    <strong class="pad-home-notif__title">校本课</strong>
+                    <strong class="pad-home-notif__title">拓展学习</strong>
                   </div>
                   <p class="pad-home-notif__desc">蒋老师分享了数学资料，快去查看吧~</p>
                   <button type="button" class="pad-home-notif__btn" data-action="open-pad-xb-math">查看详情</button>
@@ -3899,7 +3882,7 @@
                   </div>
                 </div>
 
-                <!-- 校本课应用首页 -->
+                <!-- 拓展学习应用首页 -->
                 <div class="xb-pad-home" id="pad-xb-home" hidden>
                   <div class="xb-pad-home__atmosphere" aria-hidden="true">
                     <div class="xb-pad-home__wash"></div>
@@ -3944,7 +3927,7 @@
                       <span>返回</span>
                     </button>
                     <div class="xb-pad-home__brand">
-                      <h1 class="xb-pad-home__title">校本课</h1>
+                      <h1 class="xb-pad-home__title">拓展学习</h1>
                     </div>
                     <div class="xb-pad-home__top-actions">
                       <button type="button" class="xb-pad-home__search-btn" id="pad-xb-search-open" aria-label="搜索资源包">
@@ -3993,13 +3976,13 @@
                     <section class="xb-pad-home__panel">
                       <div class="xb-pad-course-grid" id="pad-xb-course-grid"></div>
                       <div class="xb-pad-home__empty" id="pad-xb-empty" hidden>
-                        <p>本学科暂无已发放的校本课</p>
+                        <p>本学科暂无已发放的拓展学习</p>
                       </div>
                     </section>
                   </main>
                 </div>
 
-                <!-- 校本课 · 教师命名包二级页（老师下发的单份资源 + 资源包） -->
+                <!-- 拓展学习 · 教师命名包二级页（老师下发的单份资源 + 资源包） -->
                 <div class="xb-pad-teacher-inbox" id="pad-xb-teacher-inbox" hidden>
                   <div class="xb-pad-home__atmosphere" aria-hidden="true">
                     <div class="xb-pad-home__wash"></div>
@@ -4042,7 +4025,7 @@
                   </main>
                 </div>
 
-                <!-- 校本课 · 资源详情 · 方案A（现状保留） -->
+                <!-- 拓展学习 · 资源详情 · 方案A（现状保留） -->
                 <div class="xb-pad-course-page" id="pad-xb-course" hidden>
                   <div class="xb-pad-scheme-switch" role="group" aria-label="学习页方案切换">
                     <button type="button" class="xb-pad-scheme-switch__btn is-active" data-pad-scheme="a">方案A</button>
@@ -4139,7 +4122,7 @@
                   </aside>
                 </div>
 
-                <!-- 校本课 · 资源详情 · 方案B（目录优先重构） -->
+                <!-- 拓展学习 · 资源详情 · 方案B（目录优先重构） -->
                 <div class="xb-pad-course-b" id="pad-xb-course-b" hidden>
                   <header class="xb-pad-course-b__top">
                     <button type="button" class="xb-pad-course-b__back" id="pad-xb-course-b-back" aria-label="返回">
@@ -4204,7 +4187,7 @@
                   </div>
                 </div>
 
-                <!-- 校本课 · 资源详情 · 方案C（由方案B全量复制，待微调） -->
+                <!-- 拓展学习 · 资源详情 · 方案C（由方案B全量复制，待微调） -->
                 <div class="xb-pad-course-c" id="pad-xb-course-c" hidden>
                   <header class="xb-pad-course-c__top">
                     <button type="button" class="xb-pad-course-c__back" id="pad-xb-course-c-back" aria-label="返回">
@@ -4269,7 +4252,7 @@
                   </div>
                 </div>
 
-                <!-- 校本课 · 课件预览（真实 PDF / 原图兜底） -->
+                <!-- 拓展学习 · 课件预览（真实 PDF / 原图兜底） -->
                 <div class="xb-pad-ware-page" id="pad-xb-ware" hidden>
                   <iframe
                     class="xb-pad-ware-page__frame"
@@ -4285,7 +4268,7 @@
                   <button type="button" class="xb-pad-ware-page__back" id="pad-xb-ware-back" aria-label="返回课件"></button>
                 </div>
 
-                <!-- 校本课 · 视频播放（原图） -->
+                <!-- 拓展学习 · 视频播放（原图） -->
                 <div class="xb-pad-ware-page xb-pad-video-page" id="pad-xb-video" hidden>
                   <img
                     class="xb-pad-ware-page__img"
@@ -4297,7 +4280,7 @@
                   <button type="button" class="xb-pad-video-page__notes" id="pad-xb-video-notes-btn" aria-label="查看笔记"></button>
                 </div>
 
-                <!-- 校本课 · 视频笔记（原图） -->
+                <!-- 拓展学习 · 视频笔记（原图） -->
                 <div class="xb-pad-ware-page xb-pad-video-notes-page" id="pad-xb-video-notes" hidden>
                   <img
                     class="xb-pad-ware-page__img"
@@ -4309,7 +4292,7 @@
                   <button type="button" class="xb-pad-video-notes-page__close" id="pad-xb-video-notes-close" aria-label="关闭笔记"></button>
                 </div>
 
-                <!-- 校本课 · 作业答题（原图翻页） -->
+                <!-- 拓展学习 · 作业答题（原图翻页） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw" hidden>
                   <img
                     class="xb-pad-hw-page__img"
@@ -4320,7 +4303,7 @@
                   />
                 </div>
 
-                <!-- 校本课 · 作业批改（竖屏原图） -->
+                <!-- 拓展学习 · 作业批改（竖屏原图） -->
                 <div class="xb-pad-hw-page xb-pad-hw-page--grade" id="pad-xb-hw-grade" hidden>
                   <img
                     class="xb-pad-hw-page__img"
@@ -4330,7 +4313,7 @@
                   />
                 </div>
 
-                <!-- 校本课 · 作业报告（横屏原图） -->
+                <!-- 拓展学习 · 作业报告（横屏原图） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw-report" hidden>
                   <img
                     class="xb-pad-hw-page__img"
@@ -4340,7 +4323,7 @@
                   />
                 </div>
 
-                <!-- 校本课 · 答题详情（横屏原图） -->
+                <!-- 拓展学习 · 答题详情（横屏原图） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw-detail" hidden>
                   <img
                     class="xb-pad-hw-page__img"
@@ -4367,7 +4350,7 @@
                   <button type="button" class="proto-diff-pin proto-diff-pin--shot" style="left: 93.5%; top: 5.4%" data-diff-pin="pad-class-avg" title="查看此处改动说明">改</button>
                 </div>
 
-                <!-- 校本课 · 答题情况（横屏原图） -->
+                <!-- 拓展学习 · 答题情况（横屏原图） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw-status" hidden>
                   <img
                     class="xb-pad-hw-page__img"
@@ -4397,15 +4380,15 @@
         </div>
         <p class="pad-caption">
           画幅按常规平板横屏 <strong>1280 × 800</strong> 固定呈现（提交成功 / 批改页切换为竖屏 800 × 1280）。
-          「更多」右侧进入【校本课】应用首页（按学科浏览学校发放的资源）。
+          「更多」右侧进入【拓展学习】应用首页（按学科浏览学校发放的资源）。
         </p>
       </section>
     </main>
 
     <script src="./js/vendor/mermaid.min.js"></script>
-    <script src="./js/requirements/teacher-my-resources.registry.js?v=085-pack-learners-foot"></script>
+    <script src="./js/requirements/teacher-my-resources.registry.js?v=09-tuozhan"></script>
     <script src="./js/requirements/index.js?v=085-myres-prd"></script>
-    <script src="./js/app.js?v=09-trim-tabs"></script>
+    <script src="./js/app.js?v=09-jw-tcview"></script>
     <script src="./js/prd/requirement-marker.js?v=085-req-toggle"></script>
   </body>
 </html>
