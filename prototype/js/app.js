@@ -3398,7 +3398,7 @@
     数学: [
       {
         id: "shu-1",
-        title: "一次函数",
+        title: "函数（3个班的尖子生）",
         grade: "七年级",
         tag: "school",
         tagLabel: "校本",
