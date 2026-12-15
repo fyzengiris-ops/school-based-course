@@ -9109,9 +9109,24 @@
     </span>`;
   }
 
+  function isTeacherSinglePackLearnData() {
+    return manageScope === "tc" && !isLearnDataMulti();
+  }
+
+  function learnDataShowsPublishedLessons() {
+    return !(isTeacherSinglePackLearnData() && learnDataDim === "class");
+  }
+
+  function learnDataPublishedHeaderLabel() {
+    return isTeacherSinglePackLearnData() ? "已下发资源数" : "已上架课时数";
+  }
+
   function learnDataMetricHeadersHtml() {
+    const publishedHeader = learnDataShowsPublishedLessons()
+      ? `<th class="col-ld-published">${learnDataPublishedHeaderLabel()}</th>`
+      : "";
     return `<th class="col-ld-students">学生数</th>
-      <th class="col-ld-published">已上架课时数</th>
+      ${publishedHeader}
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
           视频观看时长占比
@@ -9156,8 +9171,11 @@
       row.detailSubject && !row.klass && !row.grade
         ? ` data-learn-data-subject="${escapeAttr(row.detailSubject)}"`
         : "";
+    const publishedCell = learnDataShowsPublishedLessons()
+      ? `<td class="col-ld-published">${escapeAttr(String(row.publishedLessons))}</td>`
+      : "";
     return `<td class="col-ld-students">${escapeAttr(String(row.students))}</td>
-      <td class="col-ld-published">${escapeAttr(String(row.publishedLessons))}</td>
+      ${publishedCell}
       <td class="col-ld-rate">${learnDataRateHtml(row.avgRatio)}</td>
       <td class="col-ld-rate">${learnDataRateHtml(row.learnRate)}</td>
       <td class="col-ld-rate">${learnDataRateHtml(row.homeworkRate)}</td>
@@ -9333,8 +9351,8 @@
     const isGradeDim = learnDataDim === "grade";
     const isLessonDim = learnDataDim === "lesson";
     const leadLabel = isClassDim ? "班级" : isGradeDim ? "年级" : "";
-    // 指标列 8（含课件查看率、课件内容查看率）+ 资源维 2 / 班级年级维 1 / 学校维 0
-    const colSpan = isLessonDim ? 10 : leadLabel ? 9 : 8;
+    const metricCols = learnDataShowsPublishedLessons() ? 8 : 7;
+    const colSpan = isLessonDim ? metricCols + 2 : leadLabel ? metricCols + 1 : metricCols;
     thead.innerHTML = `<tr>
       ${
         isLessonDim
@@ -9479,6 +9497,7 @@
       studyDuration: 0,
       progress: "0/0",
       homework: "0/0",
+      courseware: "0/0",
     }));
     if (!students.length) {
       const fallbackSubject = getLearnDataSubjectsForStudent({});
@@ -9494,6 +9513,7 @@
           studyDuration: 0,
           progress: "0/0",
           homework: "0/0",
+          courseware: "0/0",
         },
         {
           lehao: "63174",
@@ -9506,6 +9526,7 @@
           studyDuration: 0,
           progress: "0/0",
           homework: "0/0",
+          courseware: "0/0",
         },
         {
           lehao: "7278405",
@@ -9518,6 +9539,7 @@
           studyDuration: 0,
           progress: "0/0",
           homework: "0/0",
+          courseware: "0/0",
         },
       ];
     }
@@ -9645,34 +9667,115 @@
     renderLearnDataPage();
   }
 
+  function learnDataDetailHeadHtml() {
+    if (isTeacherSinglePackLearnData()) {
+      return `<tr>
+        <th>乐号</th>
+        <th>姓名</th>
+        <th>班级</th>
+        <th>学科</th>
+        <th>
+          <span class="jw-th-with-tip">
+            视频累计学习时长（分钟）
+            <button type="button" class="jw-tip-btn" data-tip="study-duration" aria-label="视频累计学习时长说明">?</button>
+          </span>
+        </th>
+        <th>
+          <span class="jw-th-with-tip">
+            视频学习进度
+            <button type="button" class="jw-tip-btn" data-tip="study-progress" aria-label="视频学习进度说明">?</button>
+          </span>
+        </th>
+        <th>
+          <span class="jw-th-with-tip">
+            作业完成情况
+            <button type="button" class="jw-tip-btn" data-tip="hw-status" aria-label="作业完成情况说明">?</button>
+          </span>
+        </th>
+        <th>
+          <span class="jw-th-with-tip">
+            课件查看情况
+            <button type="button" class="jw-tip-btn" data-tip="cw-status" aria-label="课件查看情况说明">?</button>
+          </span>
+        </th>
+        <th class="col-maction">操作</th>
+      </tr>`;
+    }
+    return `<tr>
+      <th>乐号</th>
+      <th>姓名</th>
+      <th>班级</th>
+      <th>学科</th>
+      <th>已上架课时数</th>
+      <th>
+        <span class="jw-th-with-tip">
+          总资源时长（分钟）
+          <button type="button" class="jw-tip-btn" data-tip="total-duration" aria-label="总资源时长说明">?</button>
+        </span>
+      </th>
+      <th>
+        <span class="jw-th-with-tip">
+          累计学习时长（分钟）
+          <button type="button" class="jw-tip-btn" data-tip="study-duration" aria-label="累计学习时长说明">?</button>
+        </span>
+      </th>
+      <th>
+        <span class="jw-th-with-tip">
+          学习进度
+          <button type="button" class="jw-tip-btn" data-tip="study-progress" aria-label="学习进度说明">?</button>
+        </span>
+      </th>
+      <th>
+        <span class="jw-th-with-tip">
+          作业完成情况
+          <button type="button" class="jw-tip-btn" data-tip="hw-status" aria-label="作业完成情况说明">?</button>
+        </span>
+      </th>
+      <th class="col-maction">操作</th>
+    </tr>`;
+  }
+
+  function learnDataDetailCellsHtml(row) {
+    const action = `<td class="col-maction"><button type="button" class="jw-link" data-learn-student-detail data-student-name="${escapeAttr(
+      row.name
+    )}" data-student-klass="${escapeAttr(row.klass)}" data-student-lehao="${escapeAttr(
+      row.lehao
+    )}">查看详情</button></td>`;
+    if (isTeacherSinglePackLearnData()) {
+      return `<td>${escapeAttr(row.lehao)}</td>
+        <td>${escapeAttr(row.name)}</td>
+        <td>${escapeAttr(row.klass)}</td>
+        <td>${escapeAttr(row.subject || "--")}</td>
+        <td>${escapeAttr(String(row.studyDuration))}</td>
+        <td>${escapeAttr(row.progress)}</td>
+        <td>${escapeAttr(row.homework)}</td>
+        <td>${escapeAttr(row.courseware || "0/0")}</td>
+        ${action}`;
+    }
+    return `<td>${escapeAttr(row.lehao)}</td>
+      <td>${escapeAttr(row.name)}</td>
+      <td>${escapeAttr(row.klass)}</td>
+      <td>${escapeAttr(row.subject || "--")}</td>
+      <td>${escapeAttr(String(row.publishedLessons))}</td>
+      <td>${escapeAttr(String(row.totalDuration))}</td>
+      <td>${escapeAttr(String(row.studyDuration))}</td>
+      <td>${escapeAttr(row.progress)}</td>
+      <td>${escapeAttr(row.homework)}</td>
+      ${action}`;
+  }
+
   function renderLearnDataDetailTable() {
     const tbody = $("#jw-learn-data-detail-tbody");
     const countEl = $("#jw-learn-data-detail-count");
     if (!tbody) return;
+    const thead = tbody.closest("table")?.querySelector("thead");
+    if (thead) thead.innerHTML = learnDataDetailHeadHtml();
+    const colSpan = isTeacherSinglePackLearnData() ? 9 : 10;
     const rows = getLearnDataDetailStudents();
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="10"><div class="jw-learners-empty">暂无数据</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${colSpan}"><div class="jw-learners-empty">暂无数据</div></td></tr>`;
     } else {
-      tbody.innerHTML = rows
-        .map(
-          (row) => `<tr>
-            <td>${escapeAttr(row.lehao)}</td>
-            <td>${escapeAttr(row.name)}</td>
-            <td>${escapeAttr(row.klass)}</td>
-            <td>${escapeAttr(row.subject || "--")}</td>
-            <td>${escapeAttr(String(row.publishedLessons))}</td>
-            <td>${escapeAttr(String(row.totalDuration))}</td>
-            <td>${escapeAttr(String(row.studyDuration))}</td>
-            <td>${escapeAttr(row.progress)}</td>
-            <td>${escapeAttr(row.homework)}</td>
-            <td class="col-maction"><button type="button" class="jw-link" data-learn-student-detail data-student-name="${escapeAttr(
-              row.name
-            )}" data-student-klass="${escapeAttr(row.klass)}" data-student-lehao="${escapeAttr(
-              row.lehao
-            )}">查看详情</button></td>
-          </tr>`
-        )
-        .join("");
+      tbody.innerHTML = rows.map((row) => `<tr>${learnDataDetailCellsHtml(row)}</tr>`).join("");
     }
     if (countEl) countEl.textContent = `共${rows.length}条记录`;
     syncLearnDataSubjectFilter();
@@ -13304,6 +13407,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       "学生学习时长总和。展示时长为友好近似值，进度、达标率以后台原始秒级数据为准。",
     "study-progress": "视频观看时长达到90%的课时数/已上架课时数",
     "hw-status": "已完成作业数 / 作业总数",
+    "cw-status": "已查看课件数/课件总数",
   };
 
   function hidePublishTip() {
