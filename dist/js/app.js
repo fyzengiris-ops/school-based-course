@@ -6424,7 +6424,7 @@
         "<strong>交互：</strong>右上角为复选框「名单学生可学习」「开通设备可学习」，可同时勾选。勾选「名单学生可学习」后，可再选「全部名单 / 自定义名单」。",
         "<strong>全部名单（默认）：</strong>开通了拓展学习服务的全部学生可学习；进入页面即展示全部学生数据，不提供手工添加 / 导入 / 移除。",
         "<strong>自定义名单：</strong>仅下发给开通服务的部分学生。从全部名单切到自定义时，先弹窗确认「切换后需手动维护学生名单，当前学生数据将被清空」；确定后清空名单，再由用户手工维护。",
-        "<strong>开通设备可学习：</strong>仅勾选该项时，不展示名单表格与操作区，仅展示说明文案：「学生登录本校已开通【拓展学习】的设备后，即可学习资源」。设备说明也可通过选项后的问号悬浮查看。",
+        "<strong>开通设备可学习：</strong>仅教务端提供。仅勾选该项时，不展示名单表格与操作区，仅展示说明文案：「学生登录本校已开通【拓展学习】的设备后，即可学习资源」。设备说明也可通过选项后的问号悬浮查看。教师端学习名单不提供该选项，只保留「名单学生可学习」。",
         "<strong>切换校验：</strong>取消勾选某方式时，若该方式下已有维护数据，弹出确认后清空对应数据；至少保留一种方式。",
       ],
     },
@@ -8384,10 +8384,17 @@
   }
 
   function getLearnersMaintainFlags(courseId = learnersCourseId) {
-    if (courseId == null) return { person: true, device: true, personScope: "all" };
+    if (courseId == null) {
+      return manageScope === "tc"
+        ? { person: true, device: false, personScope: "all" }
+        : { person: true, device: true, personScope: "all" };
+    }
     const key = learnersKey(courseId);
     const flags = normalizeLearnersMaintainFlags(learnersMaintainModeByCourse[key]);
     learnersMaintainModeByCourse[key] = flags;
+    if (manageScope === "tc") {
+      return { person: true, device: false, personScope: flags.personScope };
+    }
     return { ...flags };
   }
 
@@ -8449,7 +8456,11 @@
 
   function applyLearnersMaintainFlags(flags) {
     if (learnersCourseId == null) return;
+    const prev = normalizeLearnersMaintainFlags(
+      learnersMaintainModeByCourse[learnersKey(learnersCourseId)]
+    );
     const next = normalizeLearnersMaintainFlags(flags);
+    if (manageScope === "tc") next.device = prev.device;
     learnersMaintainModeByCourse[learnersKey(learnersCourseId)] = next;
     if (next.person && next.personScope !== "custom") {
       fillAllRosterLearners(learnersCourseId);
