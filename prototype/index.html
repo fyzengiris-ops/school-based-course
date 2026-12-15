@@ -111,7 +111,7 @@
         <div class="proto-lightbox__content">
           <div class="proto-lightbox__media">
             <button type="button" class="proto-lightbox__nav proto-lightbox__nav--prev" id="proto-lightbox-prev" hidden aria-label="上一张">‹</button>
-            <img class="proto-lightbox__img" id="proto-lightbox-img" alt="原点播课截图大图" />
+            <img loading="lazy" class="proto-lightbox__img" id="proto-lightbox-img" alt="原点播课截图大图" />
             <button type="button" class="proto-lightbox__nav proto-lightbox__nav--next" id="proto-lightbox-next" hidden aria-label="下一张">›</button>
           </div>
           <aside class="proto-lightbox__notes">
@@ -166,7 +166,7 @@
 
           <!-- 老师：我的资源原图 -->
           <div class="pc-home pc-shot pc-shot--resources" id="pc-teacher-my-resources" hidden>
-            <img
+            <img loading="lazy"
               class="pc-home__img"
               src="./assets/pc-teacher-my-resources.png?v=res-count4"
               alt="我的资源"
@@ -185,7 +185,7 @@
               title="添加资源"
               aria-label="添加资源"
             ></button>
-            <img
+            <img loading="lazy"
               class="res-usage-shot"
               src="./assets/pc-teacher-resource-usage.png?v=usage1"
               alt="资源使用"
@@ -712,7 +712,7 @@
 
           <!-- 老师：添加资源原图（弹窗） -->
           <div class="pc-home pc-shot" id="pc-teacher-add-resource" hidden>
-            <img
+            <img loading="lazy"
               class="pc-home__img"
               src="./assets/pc-teacher-add-resource.png"
               alt="添加资源"
@@ -1098,7 +1098,7 @@
 
           <!-- 教务首页 -->
           <div class="pc-role-panel pc-home" data-role="jiaowu" hidden>
-            <img
+            <img loading="lazy"
               class="pc-home__img"
               src="./assets/pc-jiaowu-home.png?v=orig-home"
               alt="教务 PC 首页"
@@ -3721,7 +3721,7 @@
             <span class="pad-device__camera" aria-hidden="true"></span>
             <div class="pad-screen">
               <div class="pad-home" id="pad-home">
-                <img
+                <img loading="lazy"
                   class="pad-home__img"
                   src="./assets/pad-student-home1.jpg?v=085-pad-notif"
                   alt="学生 PAD 首页"
@@ -4193,7 +4193,7 @@
                     title="课件预览"
                     hidden
                   ></iframe>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-ware-page__img"
                     src="./assets/pad/ref-courseware-view.jpg"
                     alt="课件预览"
@@ -4204,7 +4204,7 @@
 
                 <!-- 拓展学习 · 视频播放（原图） -->
                 <div class="xb-pad-ware-page xb-pad-video-page" id="pad-xb-video" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-ware-page__img"
                     src="./assets/pad/ref-video-view.png"
                     alt="视频播放"
@@ -4216,7 +4216,7 @@
 
                 <!-- 拓展学习 · 视频笔记（原图） -->
                 <div class="xb-pad-ware-page xb-pad-video-notes-page" id="pad-xb-video-notes" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-ware-page__img"
                     src="./assets/pad/ref-notes-view.png"
                     alt="查看笔记"
@@ -4228,7 +4228,7 @@
 
                 <!-- 拓展学习 · 作业答题（原图翻页） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-hw-page__img"
                     id="pad-xb-hw-img"
                     src="./assets/pad/ref-hw-q1.png"
@@ -4239,7 +4239,7 @@
 
                 <!-- 拓展学习 · 作业批改（竖屏原图） -->
                 <div class="xb-pad-hw-page xb-pad-hw-page--grade" id="pad-xb-hw-grade" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-hw-page__img"
                     src="./assets/pad/ref-hw-grade.png"
                     alt="批改"
@@ -4249,7 +4249,7 @@
 
                 <!-- 拓展学习 · 作业报告（横屏原图） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw-report" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-hw-page__img"
                     src="./assets/pad/ref-hw-report.png"
                     alt="作业报告"
@@ -4259,7 +4259,7 @@
 
                 <!-- 拓展学习 · 答题详情（横屏原图） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw-detail" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-hw-page__img"
                     src="./assets/pad/ref-hw-answer-detail-1.jpeg"
                     alt="答题详情"
@@ -4286,7 +4286,7 @@
 
                 <!-- 拓展学习 · 答题情况（横屏原图） -->
                 <div class="xb-pad-hw-page" id="pad-xb-hw-status" hidden>
-                  <img
+                  <img loading="lazy"
                     class="xb-pad-hw-page__img"
                     src="./assets/pad/ref-hw-answer-status.png"
                     alt="答题情况"
@@ -4319,7 +4319,6 @@
       </section>
     </main>
 
-    <script src="./js/vendor/mermaid.min.js"></script>
     <script src="./js/requirements/teacher-my-resources.registry.js?v=09-tuozhan"></script>
     <script src="./js/requirements/index.js?v=085-myres-prd"></script>
     <script src="./js/app.js?v=09-jw-tcview"></script>

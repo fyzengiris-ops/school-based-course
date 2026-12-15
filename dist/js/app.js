@@ -6168,9 +6168,9 @@
   }
 
   function openDiffDrawer(focusId) {
-    updateDiffNotes();
     const drawer = $("#proto-diff-drawer");
     if (drawer) drawer.hidden = false;
+    updateDiffNotes();
     $$(".proto-diff-card.is-focus").forEach((card) => card.classList.remove("is-focus"));
     if (!focusId) return;
     const card = document.querySelector(`[data-diff-id="${focusId}"]`);
@@ -6396,7 +6396,8 @@
     const title = $("#proto-diff-title");
     if (tag) tag.textContent = data.label;
     if (title) title.textContent = data.title;
-    renderDiffCards(data);
+    const drawer = $("#proto-diff-drawer");
+    if (drawer && !drawer.hidden) renderDiffCards(data);
     syncDiffPinLabels();
   }
 
@@ -6997,9 +6998,30 @@
     }
   }
 
+  let mermaidLoadPromise = null;
+  function loadMermaid() {
+    if (typeof mermaid !== "undefined") return Promise.resolve();
+    if (mermaidLoadPromise) return mermaidLoadPromise;
+    mermaidLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "./js/vendor/mermaid.min.js";
+      script.onload = () => resolve();
+      script.onerror = () => {
+        mermaidLoadPromise = null;
+        reject(new Error("mermaid load failed"));
+      };
+      document.body.appendChild(script);
+    });
+    return mermaidLoadPromise;
+  }
+
   function renderFlowMermaid() {
     const host = $("#proto-flow-diagram");
-    if (!host || typeof mermaid === "undefined") return;
+    if (!host) return;
+    if (typeof mermaid === "undefined") {
+      loadMermaid().then(() => renderFlowMermaid()).catch(() => {});
+      return;
+    }
     if (flowMermaidReady && host.querySelector("svg")) {
       styleFlowClusterHeaders(host);
       return;
