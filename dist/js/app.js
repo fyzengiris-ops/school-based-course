@@ -9143,12 +9143,24 @@
     return isTeacherSinglePackLearnData() ? "已下发资源数" : "已上架课时数";
   }
 
+  function isTeacherPackDimLearnData() {
+    return isTeacherSinglePackLearnData() && learnDataDim === "course";
+  }
+
   function learnDataMetricHeadersHtml() {
+    const studentsHeader = `<th class="col-ld-students">${
+      isTeacherPackDimLearnData() ? "学习总人数" : "学生数"
+    }</th>`;
     const publishedHeader = learnDataShowsPublishedLessons()
       ? `<th class="col-ld-published">${learnDataPublishedHeaderLabel()}</th>`
       : "";
-    return `<th class="col-ld-students">学生数</th>
-      ${publishedHeader}
+    const leadingHeaders = isTeacherPackDimLearnData()
+      ? `${publishedHeader}
+      ${studentsHeader}`
+      : `${studentsHeader}
+      ${publishedHeader}`;
+    const learnRateLabel = isTeacherPackDimLearnData() ? "视频学习完成率" : "学习完成率";
+    return `${leadingHeaders}
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
           视频观看时长占比
@@ -9158,8 +9170,8 @@
       </th>
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
-          学习完成率
-          <button type="button" class="jw-tip-btn" data-tip="learn-rate" aria-label="学习完成率说明">?</button>
+          ${learnRateLabel}
+          <button type="button" class="jw-tip-btn" data-tip="learn-rate" aria-label="${learnRateLabel}说明">?</button>
         </span>
       </th>
       <th class="col-ld-rate">
@@ -9196,8 +9208,13 @@
     const publishedCell = learnDataShowsPublishedLessons()
       ? `<td class="col-ld-published">${escapeAttr(String(row.publishedLessons))}</td>`
       : "";
-    return `<td class="col-ld-students">${escapeAttr(String(row.students))}</td>
-      ${publishedCell}
+    const studentsCell = `<td class="col-ld-students">${escapeAttr(String(row.students))}</td>`;
+    const leadingCells = isTeacherPackDimLearnData()
+      ? `${publishedCell}
+      ${studentsCell}`
+      : `${studentsCell}
+      ${publishedCell}`;
+    return `${leadingCells}
       <td class="col-ld-rate">${learnDataRateHtml(row.avgRatio)}</td>
       <td class="col-ld-rate">${learnDataRateHtml(row.learnRate)}</td>
       <td class="col-ld-rate">${learnDataRateHtml(row.homeworkRate)}</td>
