@@ -5128,7 +5128,7 @@ input.res-upload-field__control {
 .xb-pad-place__score {
   flex-shrink: 0;
   color: #e23d3d;
-  font-family: "Ma Shan Zheng", cursive;
+  font-family: "STXingkai", "KaiTi", "STKaiti", cursive;
   font-size: 28px;
   line-height: 1;
   transform: rotate(-6deg);
@@ -5284,7 +5284,7 @@ input.res-upload-field__control {
 
 .xb-pad-inbox-card__score-text {
   display: block;
-  font-family: "Ma Shan Zheng", "STXingkai", "KaiTi", "STKaiti", cursive;
+  font-family: "STXingkai", "KaiTi", "STKaiti", cursive;
   font-size: 28px;
   font-weight: 400;
   line-height: 0.95;
@@ -6716,7 +6716,7 @@ input.res-upload-field__control {
   border-radius: 0;
   background: none;
   box-shadow: none;
-  font-family: "Ma Shan Zheng", "STXingkai", "KaiTi", "STKaiti", cursive;
+  font-family: "STXingkai", "KaiTi", "STKaiti", cursive;
   font-size: 22px;
   font-weight: 400;
   letter-spacing: 0.5px;
@@ -6800,7 +6800,7 @@ input.res-upload-field__control {
   flex-shrink: 0;
   margin-top: 2px;
   padding-bottom: 8px;
-  font-family: "Ma Shan Zheng", "STXingkai", "KaiTi", "STKaiti", cursive;
+  font-family: "STXingkai", "KaiTi", "STKaiti", cursive;
   font-size: 24px;
   font-weight: 400;
   line-height: 1;
@@ -7515,7 +7515,7 @@ input.res-upload-field__control {
   flex-shrink: 0;
   margin-top: 2px;
   padding-bottom: 8px;
-  font-family: "Ma Shan Zheng", "STXingkai", "KaiTi", "STKaiti", cursive;
+  font-family: "STXingkai", "KaiTi", "STKaiti", cursive;
   font-size: 24px;
   font-weight: 400;
   line-height: 1;
