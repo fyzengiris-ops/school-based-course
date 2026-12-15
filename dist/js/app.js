@@ -9119,8 +9119,6 @@
     const name = manageCourseTitle(course) || "未命名资源";
     titleEl.textContent = `${name}-学习数据`;
     const grade = formatLearnDataMetaValue(manageStageLabel(course));
-    const lessons = formatLearnDataMetaValue(course?.lessons, "课时");
-    const learners = formatLearnDataMetaValue(course?.learners);
     const gradeLabel = "学段";
     const teacherMeta =
       isTeacherPublishedPack(course) && course?.teacherName
@@ -9131,12 +9129,23 @@
       : manageScope === "jw"
         ? `<span>来源：教务发布</span>`
         : "";
+    const packMetrics = learnDataAggregateMetrics(courses);
+    const countMeta = isTeacherSinglePackLearnData()
+      ? `<span>已下发资源数：${escapeAttr(
+          formatLearnDataMetaValue(packMetrics.publishedLessons, "份")
+        )}</span>
+      <span>学习总人数：${escapeAttr(
+        formatLearnDataMetaValue(packMetrics.students, "人")
+      )}</span>`
+      : `<span>总课时：${escapeAttr(
+          formatLearnDataMetaValue(course?.lessons, "课时")
+        )}</span>
+      <span>学习人数：${escapeAttr(formatLearnDataMetaValue(course?.learners))}</span>`;
     metaEl.innerHTML = `
       ${sourceMeta}
       ${teacherMeta}
       <span>${gradeLabel}：${escapeAttr(grade)}</span>
-      <span>总课时：${escapeAttr(lessons)}</span>
-      <span>学习人数：${escapeAttr(learners)}</span>
+      ${countMeta}
     `;
   }
 
