@@ -195,6 +195,14 @@
     }
   }
 
+  function hydrateImages(root) {
+    if (!root) return;
+    root.querySelectorAll("img[data-src]").forEach((img) => {
+      if (img.getAttribute("src")) return;
+      img.src = img.dataset.src;
+    });
+  }
+
   function setTerminal(terminal) {
     state.terminal = terminal;
     document.body.dataset.terminal = terminal;
@@ -209,6 +217,7 @@
 
     const stage = $(".stage");
     if (stage) stage.dataset.terminal = terminal;
+    if (terminal === "pad") hydrateImages(document.querySelector('[data-view="pad"]'));
 
     closeRoleMenu();
     closeDiffDrawer();
@@ -2756,7 +2765,9 @@
     hideAddResource();
     closeResShare();
     $$(".pc-role-panel").forEach((panel) => {
-      panel.hidden = panel.dataset.role !== state.role;
+      const show = panel.dataset.role === state.role;
+      panel.hidden = !show;
+      if (show) hydrateImages(panel);
     });
     schedulePersist();
   }
@@ -2774,7 +2785,10 @@
     hideModulePages();
     hideAddResource();
     const page = $("#pc-teacher-my-resources");
-    if (page) page.hidden = false;
+    if (page) {
+      page.hidden = false;
+      hydrateImages(page);
+    }
     window.scrollTo(0, 0);
     schedulePersist();
   }
@@ -2792,7 +2806,10 @@
     hideModulePages();
     hideMyResources();
     const page = $("#pc-teacher-add-resource");
-    if (page) page.hidden = false;
+    if (page) {
+      page.hidden = false;
+      hydrateImages(page);
+    }
     window.scrollTo(0, 0);
     schedulePersist();
   }
