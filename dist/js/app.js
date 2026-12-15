@@ -9110,30 +9110,12 @@
     if (isLearnDataMulti()) {
       const names = courses.map((item) => manageCourseTitle(item) || "未命名资源").join("、");
       titleEl.textContent = `多资源统计 - ${names || "未命名资源"}`;
-      if (manageScope !== "tc") {
-        metaEl.hidden = true;
-        metaEl.innerHTML = "";
-        return;
-      }
       metaEl.hidden = false;
-      const packMetrics = learnDataAggregateMetrics(courses);
-      const stages = [
-        ...new Set(
-          courses
-            .map((item) => manageStageLabel(item))
-            .filter((stage) => stage && stage !== "--")
-        ),
-      ];
-      const stageMeta =
-        stages.length === 1 ? `<span>学段：${escapeAttr(stages[0])}</span>` : "";
       metaEl.innerHTML = `
-        ${stageMeta}
-        <span>已下发资源数：${escapeAttr(
-          formatLearnDataMetaValue(packMetrics.publishedLessons, "份")
-        )}</span>
-        <span>学习总人数：${escapeAttr(
-          formatLearnDataMetaValue(packMetrics.students, "人")
-        )}</span>
+        ${learnDataSourceMeta(courses)}
+        ${learnDataTeacherMeta(courses)}
+        ${learnDataStageMeta(courses)}
+        ${learnDataCountMeta(courses)}
       `;
       return;
     }
@@ -9142,34 +9124,50 @@
     const name = manageCourseTitle(course) || "未命名资源";
     titleEl.textContent = `${name}-学习数据`;
     const grade = formatLearnDataMetaValue(manageStageLabel(course));
-    const gradeLabel = "学段";
-    const teacherMeta =
-      isTeacherPublishedPack(course) && course?.teacherName
-        ? `<span>教师：${escapeAttr(course.teacherName)}</span>`
-        : "";
-    const sourceMeta = isTeacherPublishedPack(course)
-      ? `<span>来源：教师发布</span>`
-      : manageScope === "jw"
-        ? `<span>来源：教务发布</span>`
-        : "";
+    metaEl.innerHTML = `
+      ${learnDataSourceMeta(courses)}
+      ${learnDataTeacherMeta(courses)}
+      <span>学段：${escapeAttr(grade)}</span>
+      ${learnDataCountMeta(courses)}
+    `;
+  }
+
+  function learnDataStageMeta(courses) {
+    const stages = [
+      ...new Set(
+        courses
+          .map((item) => manageStageLabel(item))
+          .filter((stage) => stage && stage !== "--")
+      ),
+    ];
+    return stages.length === 1 ? `<span>学段：${escapeAttr(stages[0])}</span>` : "";
+  }
+
+  function learnDataCountMeta(courses) {
     const packMetrics = learnDataAggregateMetrics(courses);
-    const countMeta = isTeacherSinglePackLearnData()
-      ? `<span>已下发资源数：${escapeAttr(
-          formatLearnDataMetaValue(packMetrics.publishedLessons, "份")
-        )}</span>
+    return `<span>已下发资源数：${escapeAttr(
+      formatLearnDataMetaValue(packMetrics.publishedLessons, "份")
+    )}</span>
       <span>学习总人数：${escapeAttr(
         formatLearnDataMetaValue(packMetrics.students, "人")
-      )}</span>`
-      : `<span>总课时：${escapeAttr(
-          formatLearnDataMetaValue(course?.lessons, "课时")
-        )}</span>
-      <span>学习人数：${escapeAttr(formatLearnDataMetaValue(course?.learners))}</span>`;
-    metaEl.innerHTML = `
-      ${sourceMeta}
-      ${teacherMeta}
-      <span>${gradeLabel}：${escapeAttr(grade)}</span>
-      ${countMeta}
-    `;
+      )}</span>`;
+  }
+
+  function learnDataSourceMeta(courses) {
+    if (manageScope !== "jw" || !courses.length) return "";
+    const sources = new Set(courses.map((item) => (isTeacherPublishedPack(item) ? "teacher" : "jw")));
+    if (sources.size !== 1) return "";
+    return sources.has("teacher")
+      ? `<span>来源：教师发布</span>`
+      : `<span>来源：教务发布</span>`;
+  }
+
+  function learnDataTeacherMeta(courses) {
+    if (manageScope !== "jw" || !courses.length || !courses.every(isTeacherPublishedPack)) return "";
+    const names = [
+      ...new Set(courses.map((item) => String(item.teacherName || "").trim()).filter(Boolean)),
+    ];
+    return names.length === 1 ? `<span>教师：${escapeAttr(names[0])}</span>` : "";
   }
 
   function learnDataRateHtml(percent) {
@@ -9180,51 +9178,27 @@
     </span>`;
   }
 
-  function isTeacherSinglePackLearnData() {
-    return manageScope === "tc" && !isLearnDataMulti();
-  }
-
-  function isTeacherLearnData() {
-    return manageScope === "tc";
+  function isLearnDataSummaryMetrics() {
+    return learnDataDim === "course" || learnDataDim === "lesson";
   }
 
   function learnDataShowsPublishedLessons() {
-    return !(isTeacherLearnData() && learnDataDim === "class");
-  }
-
-  function learnDataPublishedHeaderLabel() {
-    return isTeacherLearnData() ? "已下发资源数" : "已上架课时数";
-  }
-
-  function isTeacherPackDimLearnData() {
-    if (!isTeacherLearnData()) return false;
-    return isLearnDataMulti() ? learnDataDim === "lesson" : learnDataDim === "course";
-  }
-
-  function isTeacherClassDimLearnData() {
-    return manageScope === "tc" && learnDataDim === "class";
+    return isLearnDataSummaryMetrics();
   }
 
   function learnDataMetricHeadersHtml() {
     const studentsHeader = `<th class="col-ld-students">${
-      isTeacherPackDimLearnData()
-        ? "学习总人数"
-        : isTeacherClassDimLearnData()
-          ? "学习人数"
-          : "学生数"
+      isLearnDataSummaryMetrics() ? "学习总人数" : "学习人数"
     }</th>`;
     const publishedHeader = learnDataShowsPublishedLessons()
-      ? `<th class="col-ld-published">${learnDataPublishedHeaderLabel()}</th>`
+      ? `<th class="col-ld-published">已下发资源数</th>`
       : "";
-    const leadingHeaders = isTeacherPackDimLearnData()
+    const leadingHeaders = isLearnDataSummaryMetrics()
       ? `${publishedHeader}
       ${studentsHeader}`
       : `${studentsHeader}
       ${publishedHeader}`;
-    const learnRateLabel =
-      isTeacherPackDimLearnData() || isTeacherClassDimLearnData()
-        ? "视频学习完成率"
-        : "学习完成率";
+    const learnRateLabel = "视频学习完成率";
     return `${leadingHeaders}
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
@@ -9274,7 +9248,7 @@
       ? `<td class="col-ld-published">${escapeAttr(String(row.publishedLessons))}</td>`
       : "";
     const studentsCell = `<td class="col-ld-students">${escapeAttr(String(row.students))}</td>`;
-    const leadingCells = isTeacherPackDimLearnData()
+    const leadingCells = isLearnDataSummaryMetrics()
       ? `${publishedCell}
       ${studentsCell}`
       : `${studentsCell}
@@ -9772,8 +9746,7 @@
   }
 
   function learnDataDetailHeadHtml() {
-    if (isTeacherLearnData()) {
-      return `<tr>
+    return `<tr>
         <th>乐号</th>
         <th>姓名</th>
         <th>班级</th>
@@ -9804,39 +9777,6 @@
         </th>
         <th class="col-maction">操作</th>
       </tr>`;
-    }
-    return `<tr>
-      <th>乐号</th>
-      <th>姓名</th>
-      <th>班级</th>
-      <th>学科</th>
-      <th>已上架课时数</th>
-      <th>
-        <span class="jw-th-with-tip">
-          总资源时长（分钟）
-          <button type="button" class="jw-tip-btn" data-tip="total-duration" aria-label="总资源时长说明">?</button>
-        </span>
-      </th>
-      <th>
-        <span class="jw-th-with-tip">
-          累计学习时长（分钟）
-          <button type="button" class="jw-tip-btn" data-tip="study-duration" aria-label="累计学习时长说明">?</button>
-        </span>
-      </th>
-      <th>
-        <span class="jw-th-with-tip">
-          学习进度
-          <button type="button" class="jw-tip-btn" data-tip="study-progress" aria-label="学习进度说明">?</button>
-        </span>
-      </th>
-      <th>
-        <span class="jw-th-with-tip">
-          作业完成情况
-          <button type="button" class="jw-tip-btn" data-tip="hw-status" aria-label="作业完成情况说明">?</button>
-        </span>
-      </th>
-      <th class="col-maction">操作</th>
-    </tr>`;
   }
 
   function learnDataDetailCellsHtml(row) {
@@ -9845,26 +9785,14 @@
     )}" data-student-klass="${escapeAttr(row.klass)}" data-student-lehao="${escapeAttr(
       row.lehao
     )}">查看详情</button></td>`;
-    if (isTeacherLearnData()) {
-      return `<td>${escapeAttr(row.lehao)}</td>
-        <td>${escapeAttr(row.name)}</td>
-        <td>${escapeAttr(row.klass)}</td>
-        <td>${escapeAttr(row.subject || "--")}</td>
-        <td>${escapeAttr(String(row.studyDuration))}</td>
-        <td>${escapeAttr(row.progress)}</td>
-        <td>${escapeAttr(row.homework)}</td>
-        <td>${escapeAttr(row.courseware || "0/0")}</td>
-        ${action}`;
-    }
     return `<td>${escapeAttr(row.lehao)}</td>
       <td>${escapeAttr(row.name)}</td>
       <td>${escapeAttr(row.klass)}</td>
       <td>${escapeAttr(row.subject || "--")}</td>
-      <td>${escapeAttr(String(row.publishedLessons))}</td>
-      <td>${escapeAttr(String(row.totalDuration))}</td>
       <td>${escapeAttr(String(row.studyDuration))}</td>
       <td>${escapeAttr(row.progress)}</td>
       <td>${escapeAttr(row.homework)}</td>
+      <td>${escapeAttr(row.courseware || "0/0")}</td>
       ${action}`;
   }
 
@@ -9874,7 +9802,7 @@
     if (!tbody) return;
     const thead = tbody.closest("table")?.querySelector("thead");
     if (thead) thead.innerHTML = learnDataDetailHeadHtml();
-    const colSpan = isTeacherLearnData() ? 9 : 10;
+    const colSpan = 9;
     const rows = getLearnDataDetailStudents();
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="${colSpan}"><div class="jw-learners-empty">暂无数据</div></td></tr>`;
