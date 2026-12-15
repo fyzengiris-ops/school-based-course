@@ -9164,9 +9164,17 @@
     return isTeacherSinglePackLearnData() && learnDataDim === "course";
   }
 
+  function isTeacherClassDimLearnData() {
+    return manageScope === "tc" && learnDataDim === "class";
+  }
+
   function learnDataMetricHeadersHtml() {
     const studentsHeader = `<th class="col-ld-students">${
-      isTeacherPackDimLearnData() ? "学习总人数" : "学生数"
+      isTeacherPackDimLearnData()
+        ? "学习总人数"
+        : isTeacherClassDimLearnData()
+          ? "学习人数"
+          : "学生数"
     }</th>`;
     const publishedHeader = learnDataShowsPublishedLessons()
       ? `<th class="col-ld-published">${learnDataPublishedHeaderLabel()}</th>`
@@ -9176,7 +9184,10 @@
       ${studentsHeader}`
       : `${studentsHeader}
       ${publishedHeader}`;
-    const learnRateLabel = isTeacherPackDimLearnData() ? "视频学习完成率" : "学习完成率";
+    const learnRateLabel =
+      isTeacherPackDimLearnData() || isTeacherClassDimLearnData()
+        ? "视频学习完成率"
+        : "学习完成率";
     return `${leadingHeaders}
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
