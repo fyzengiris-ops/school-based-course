@@ -9110,8 +9110,31 @@
     if (isLearnDataMulti()) {
       const names = courses.map((item) => manageCourseTitle(item) || "未命名资源").join("、");
       titleEl.textContent = `多资源统计 - ${names || "未命名资源"}`;
-      metaEl.hidden = true;
-      metaEl.innerHTML = "";
+      if (manageScope !== "tc") {
+        metaEl.hidden = true;
+        metaEl.innerHTML = "";
+        return;
+      }
+      metaEl.hidden = false;
+      const packMetrics = learnDataAggregateMetrics(courses);
+      const stages = [
+        ...new Set(
+          courses
+            .map((item) => manageStageLabel(item))
+            .filter((stage) => stage && stage !== "--")
+        ),
+      ];
+      const stageMeta =
+        stages.length === 1 ? `<span>学段：${escapeAttr(stages[0])}</span>` : "";
+      metaEl.innerHTML = `
+        ${stageMeta}
+        <span>已下发资源数：${escapeAttr(
+          formatLearnDataMetaValue(packMetrics.publishedLessons, "份")
+        )}</span>
+        <span>学习总人数：${escapeAttr(
+          formatLearnDataMetaValue(packMetrics.students, "人")
+        )}</span>
+      `;
       return;
     }
     metaEl.hidden = false;
@@ -9161,16 +9184,21 @@
     return manageScope === "tc" && !isLearnDataMulti();
   }
 
+  function isTeacherLearnData() {
+    return manageScope === "tc";
+  }
+
   function learnDataShowsPublishedLessons() {
-    return !(isTeacherSinglePackLearnData() && learnDataDim === "class");
+    return !(isTeacherLearnData() && learnDataDim === "class");
   }
 
   function learnDataPublishedHeaderLabel() {
-    return isTeacherSinglePackLearnData() ? "已下发资源数" : "已上架课时数";
+    return isTeacherLearnData() ? "已下发资源数" : "已上架课时数";
   }
 
   function isTeacherPackDimLearnData() {
-    return isTeacherSinglePackLearnData() && learnDataDim === "course";
+    if (!isTeacherLearnData()) return false;
+    return isLearnDataMulti() ? learnDataDim === "lesson" : learnDataDim === "course";
   }
 
   function isTeacherClassDimLearnData() {
@@ -9744,7 +9772,7 @@
   }
 
   function learnDataDetailHeadHtml() {
-    if (isTeacherSinglePackLearnData()) {
+    if (isTeacherLearnData()) {
       return `<tr>
         <th>乐号</th>
         <th>姓名</th>
@@ -9817,7 +9845,7 @@
     )}" data-student-klass="${escapeAttr(row.klass)}" data-student-lehao="${escapeAttr(
       row.lehao
     )}">查看详情</button></td>`;
-    if (isTeacherSinglePackLearnData()) {
+    if (isTeacherLearnData()) {
       return `<td>${escapeAttr(row.lehao)}</td>
         <td>${escapeAttr(row.name)}</td>
         <td>${escapeAttr(row.klass)}</td>
@@ -9846,7 +9874,7 @@
     if (!tbody) return;
     const thead = tbody.closest("table")?.querySelector("thead");
     if (thead) thead.innerHTML = learnDataDetailHeadHtml();
-    const colSpan = isTeacherSinglePackLearnData() ? 9 : 10;
+    const colSpan = isTeacherLearnData() ? 9 : 10;
     const rows = getLearnDataDetailStudents();
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="${colSpan}"><div class="jw-learners-empty">暂无数据</div></td></tr>`;
