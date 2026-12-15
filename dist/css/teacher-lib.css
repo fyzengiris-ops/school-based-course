@@ -1020,11 +1020,6 @@
   max-width: 64px;
 }
 
-.xb-table--learn-data .col-ld-lessons {
-  width: 80px;
-  max-width: 80px;
-}
-
 .xb-table--learn-data .col-ld-published {
   width: 108px;
   max-width: 108px;
@@ -1846,7 +1841,6 @@
 
 .xb-table--manage .col-grade,
 .xb-table--manage .col-subject,
-.xb-table--manage .col-lessons,
 .xb-table--manage .col-learners,
 .xb-table--manage .col-publish,
 .xb-table--manage .col-mstatus {
@@ -1861,7 +1855,6 @@
   width: 52px;
 }
 
-.xb-table--manage .col-lessons,
 .xb-table--manage .col-learners {
   width: 76px;
 }
@@ -2189,12 +2182,6 @@
 .jw-publish-input {
   width: 100%;
   padding-right: 64px;
-}
-
-.jw-publish-input--num {
-  width: 200px;
-  max-width: 100%;
-  padding-right: 10px;
 }
 
 .jw-publish-input:focus,

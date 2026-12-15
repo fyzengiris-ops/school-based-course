@@ -118,7 +118,6 @@
       name: $("#jw-pub-name")?.value || "",
       grade: $("#jw-pub-grade")?.value || "",
       subject: $("#jw-pub-subject")?.value || "",
-      lessons: $("#jw-pub-lessons")?.value || "",
       learnMode: $('input[name="jw-learn-mode"]:checked')?.value || "order",
       learnSub: $('input[name="jw-learn-sub"]:checked')?.value || "video",
       progress: $('input[name="jw-progress"]:checked')?.value || "lock",
@@ -135,7 +134,6 @@
     }
     if ($("#jw-pub-grade") && form.grade) $("#jw-pub-grade").value = form.grade;
     if ($("#jw-pub-subject") && form.subject) $("#jw-pub-subject").value = form.subject;
-    if ($("#jw-pub-lessons")) $("#jw-pub-lessons").value = form.lessons || "";
     const learnMode = $(`input[name="jw-learn-mode"][value="${form.learnMode || "order"}"]`);
     if (learnMode) learnMode.checked = true;
     const learnSub = $(`input[name="jw-learn-sub"][value="${form.learnSub || "video"}"]`);
@@ -5692,7 +5690,6 @@
                   text: "【学习有效期】【直播录播资源时间】【资源老师】去掉；",
                   kind: "remove",
                 },
-                { text: "新增【总课时数】（必填），可输入正整数；", kind: "add" },
               ],
             },
             { text: "整块【资源费用】【资源报名】去掉；", kind: "remove" },
@@ -6003,14 +6000,14 @@
             { text: "汇总统计查看维度去掉【学科】；", kind: "remove" },
             { text: "汇总查看维度保留【学校】【班级】（去掉【学科】），顺序为【学校】【班级】；", kind: "rename" },
             {
-              text: "学校维度表头去掉【学校】名称列、【总课时数】，并去掉【点播课】分类表头（本项目无直播/点播类型区分）；",
+              text: "学校维度表头去掉【学校】名称列，并去掉【点播课】分类表头（本项目无直播/点播类型区分）；",
               kind: "remove",
             },
             {
-              text: "班级维度字段与学校维度一致，仅在【学生数】前增加【班级】列；同样去掉原【总课时数】与【点播课】分类，【课时数】改为【总课时数】，并保留【作业完成率】；",
+              text: "班级维度字段与学校维度一致，仅在【学生数】前增加【班级】列；同样去掉【点播课】分类，并保留【作业完成率】；",
               kind: "rename",
             },
-            { text: "原【课时数】调整为【总课时数】；", kind: "rename" },
+            { text: "汇总统计和学生明细不再展示课时总数列，保留【已上架课时数】；", kind: "remove" },
             {
               text: "去掉【生均学习时长比例】字段；",
               kind: "remove",
@@ -8314,9 +8311,6 @@
           ${teacherCell}
           <td class="col-grade">${escapeAttr(gradeText)}</td>
           <td class="col-subject">${escapeAttr(row.subject)}</td>
-          <td class="col-lessons">${manageEmptyText(
-            scope === "tc" && isTeacherNamedPack(row) ? teacherPackLessonCount(row) : row.lessons
-          )}</td>
           <td class="col-learners">${manageEmptyText(row.learners)}</td>
           <td class="col-publish">${manageEmptyText(row.publishedAt)}</td>
           <td class="col-mstatus">${manageStatusHtml(
@@ -9106,7 +9100,6 @@
 
   function learnDataMetricHeadersHtml() {
     return `<th class="col-ld-students">学生数</th>
-      <th class="col-ld-lessons">总课时数</th>
       <th class="col-ld-published">已上架课时数</th>
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
@@ -9153,7 +9146,6 @@
         ? ` data-learn-data-subject="${escapeAttr(row.detailSubject)}"`
         : "";
     return `<td class="col-ld-students">${escapeAttr(String(row.students))}</td>
-      <td class="col-ld-lessons">${escapeAttr(String(row.totalLessons))}</td>
       <td class="col-ld-published">${escapeAttr(String(row.publishedLessons))}</td>
       <td class="col-ld-rate">${learnDataRateHtml(row.avgRatio)}</td>
       <td class="col-ld-rate">${learnDataRateHtml(row.learnRate)}</td>
@@ -9330,8 +9322,8 @@
     const isGradeDim = learnDataDim === "grade";
     const isLessonDim = learnDataDim === "lesson";
     const leadLabel = isClassDim ? "班级" : isGradeDim ? "年级" : "";
-    // 指标列 9（含课件查看率、课件内容查看率）+ 资源维 2 / 班级年级维 1 / 学校维 0
-    const colSpan = isLessonDim ? 11 : leadLabel ? 10 : 9;
+    // 指标列 8（含课件查看率、课件内容查看率）+ 资源维 2 / 班级年级维 1 / 学校维 0
+    const colSpan = isLessonDim ? 10 : leadLabel ? 9 : 8;
     thead.innerHTML = `<tr>
       ${
         isLessonDim
@@ -9648,7 +9640,7 @@
     if (!tbody) return;
     const rows = getLearnDataDetailStudents();
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="11"><div class="jw-learners-empty">暂无数据</div></td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10"><div class="jw-learners-empty">暂无数据</div></td></tr>`;
     } else {
       tbody.innerHTML = rows
         .map(
@@ -9657,7 +9649,6 @@
             <td>${escapeAttr(row.name)}</td>
             <td>${escapeAttr(row.klass)}</td>
             <td>${escapeAttr(row.subject || "--")}</td>
-            <td>${escapeAttr(String(row.totalLessons))}</td>
             <td>${escapeAttr(String(row.publishedLessons))}</td>
             <td>${escapeAttr(String(row.totalDuration))}</td>
             <td>${escapeAttr(String(row.studyDuration))}</td>
@@ -12019,10 +12010,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     }
     const grade = $("#jw-pub-grade");
     const subject = $("#jw-pub-subject");
-    const lessons = $("#jw-pub-lessons");
     if (grade) grade.value = "初一";
     if (subject) subject.value = "数学";
-    if (lessons) lessons.value = "";
     const order = $('input[name="jw-learn-mode"][value="order"]');
     if (order) order.checked = true;
     const video = $('input[name="jw-learn-sub"][value="video"]');
@@ -12044,23 +12033,18 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     }
     const grade = $("#jw-pub-grade");
     const subject = $("#jw-pub-subject");
-    const lessons = $("#jw-pub-lessons");
     if (grade && row.grade) grade.value = row.grade;
     if (subject && row.subject) subject.value = row.subject;
-    if (lessons) lessons.value = row.lessons != null ? String(row.lessons) : "";
   }
 
   function collectPublishForm() {
     const name = ($("#jw-pub-name")?.value || "").trim();
     const grade = $("#jw-pub-grade")?.value || "";
     const subject = $("#jw-pub-subject")?.value || "";
-    const lessonsRaw = ($("#jw-pub-lessons")?.value || "").trim();
-    const lessons = lessonsRaw ? Number(lessonsRaw) : null;
     return {
       title: name || "未命名资源",
       grade: grade || "初一",
       subject: subject || "数学",
-      lessons: Number.isFinite(lessons) && lessons > 0 ? lessons : null,
       learners: null,
       publishedAt: null,
       status: "draft",
@@ -12140,11 +12124,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     );
   }
 
-  function teacherPackLessonCount(row) {
-    if (Array.isArray(row?.scheduleUnits)) return countScheduleResources(row.scheduleUnits);
-    return 10;
-  }
-
   function editingTeacherSystemPack() {
     if (manageScope !== "tc" || editingPublishId == null) return false;
     const row = manageCourseList.find((item) => item.id === editingPublishId);
@@ -12153,17 +12132,12 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
 
   function setSystemPackBasicsLocked(locked) {
     const nameInput = $("#jw-pub-name");
-    const lessons = $("#jw-pub-lessons");
     if (nameInput) nameInput.disabled = !!locked;
-    if (lessons) lessons.disabled = !!locked;
-    if (!locked) return;
+    if (!locked || !nameInput) return;
     const row = manageCourseList.find((item) => item.id === editingPublishId);
     if (!row) return;
-    if (nameInput) {
-      nameInput.value = manageCourseTitle(row) || "";
-      syncPublishNameCount(nameInput);
-    }
-    if (lessons) lessons.value = String(teacherPackLessonCount(row));
+    nameInput.value = manageCourseTitle(row) || "";
+    syncPublishNameCount(nameInput);
   }
 
   function cloneScheduleUnits(units) {
@@ -12502,7 +12476,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       if (!systemPack) {
         if (manageScope === "jw" && row.jwTitle) row.jwTitle = data.title;
         else row.title = data.title;
-        row.lessons = data.lessons;
       }
       row.grade = data.grade;
       row.subject = data.subject;
@@ -13395,12 +13368,6 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
 
     bindManageControl("jw-pub-name", "input", (e) => {
       syncPublishNameCount(e.target);
-      schedulePersist();
-    });
-
-    bindManageControl("jw-pub-lessons", "input", (e) => {
-      const el = e.target;
-      el.value = el.value.replace(/[^\d]/g, "").replace(/^0+/, "");
       schedulePersist();
     });
 
@@ -15232,15 +15199,16 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const p = (n) => String(n).padStart(2, "0");
     const publishedAt = `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}`;
     const units = snapshotUnitsForCourse();
+    const lessonCount = countScheduleResources(units);
     const published = {
       ...data,
       source: data.source || "jw",
       status: "on",
       learners: data.learners ?? 0,
       publishedAt,
-      lessons: data.lessons ?? 0,
       scheduleUnits: units,
     };
+    if (lessonCount > 0) published.lessons = lessonCount;
     if (editingPublishId != null) {
       const row = manageCourseList.find((item) => item.id === editingPublishId);
       if (row) assignCourseEdit(row, published);
