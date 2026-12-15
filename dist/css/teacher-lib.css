@@ -1016,17 +1016,14 @@
 }
 
 .xb-table--learn-data .col-ld-students {
-  width: 64px;
-  max-width: 64px;
+  width: 96px;
 }
 
 .xb-table--learn-data .col-ld-published {
   width: 108px;
-  max-width: 108px;
 }
 
 .xb-table--learn-data .col-ld-rate {
-  width: 148px;
   overflow: visible;
   text-overflow: clip;
 }
