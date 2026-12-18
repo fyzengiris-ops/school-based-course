@@ -4520,51 +4520,90 @@ input.res-upload-field__control {
   pointer-events: none;
 }
 
+/* 资源来源：与内容层连接的轻量文件夹页签，不使用独立胶囊按钮。 */
 .xb-pad-home__resource-sources {
+  --xb-source-sheet: #d9f3eb;
   position: relative;
   z-index: 2;
   display: flex;
-  align-self: flex-start;
-  align-items: center;
+  align-items: flex-end;
   flex-shrink: 0;
-  gap: 12px;
-  margin: 15px 18px 0;
+  gap: 14px;
+  padding: 12px 28px 0;
+}
+
+.xb-pad-home__resource-sources::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.5);
+  pointer-events: none;
 }
 
 .xb-pad-home__resource-source {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 100px;
-  min-height: 36px;
-  padding: 7px 16px;
+  min-width: 124px;
+  min-height: 40px;
+  padding: 9px 20px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 13px 13px 0 0;
   background: transparent;
-  color: #47776b;
+  color: #467466;
   font: inherit;
   font-size: 15px;
   font-weight: 500;
-  line-height: 22px;
+  line-height: 21px;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease;
+  transition: color 0.16s ease, background-color 0.16s ease;
 }
 
 .xb-pad-home__resource-source:not(.is-active):hover {
-  color: #146354;
-  background: rgba(255, 255, 255, 0.28);
+  color: #145d50;
 }
 
 .xb-pad-home__resource-source.is-active {
-  color: #146354;
+  color: #145d50;
   font-weight: 650;
-  background: rgba(255, 255, 255, 0.68);
+  background-color: var(--xb-source-sheet);
+}
+
+/* 圆弧转接：选中页签的两端自然过渡至下方资源内容层。 */
+.xb-pad-home__resource-source.is-active::before,
+.xb-pad-home__resource-source.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.xb-pad-home__resource-source.is-active::before {
+  left: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--xb-source-sheet) 12px);
+}
+
+.xb-pad-home__resource-source.is-active::after {
+  right: -12px;
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--xb-source-sheet) 12px);
 }
 
 .xb-pad-home__resource-source:focus-visible {
-  outline: 2px solid #0c705d;
-  outline-offset: 2px;
+  outline: 2px solid #187b69;
+  outline-offset: -3px;
+}
+
+/* 内容区域顶部与选中页签同色，向下渐隐，保留原页面的玻璃质感。 */
+.xb-pad-home__panel > #pad-xb-course-grid {
+  background: linear-gradient(180deg, #d9f3eb 0, rgba(217, 243, 235, 0.3) 112px, transparent 220px);
 }
 
 .xb-pad-course-grid {
