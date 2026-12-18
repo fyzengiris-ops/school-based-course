@@ -5974,7 +5974,7 @@
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-tip-hw-rate.png",
-              caption: "原【作业完成率】说明气泡（橙框改名）",
+              caption: "原说明气泡（现改为【试卷完成率】）",
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-class-dim.png",
@@ -6006,7 +6006,7 @@
             },
             {
               src: "./assets/ref/pc-jiaowu-learn-data-tip-hw-status.png",
-              caption: "原【作业完成情况】说明气泡（去掉「点播」）",
+              caption: "原说明气泡（现改为【试卷完成情况】，去掉「点播」）",
             },
           ],
           changes: [
@@ -6021,7 +6021,7 @@
               kind: "remove",
             },
             {
-              text: "班级维度字段与学校维度一致，仅在【学生数】前增加【班级】列；同样去掉【点播课】分类，并保留【作业完成率】；",
+              text: "班级维度字段与学校维度一致，仅在【学生数】前增加【班级】列；同样去掉【点播课】分类，并保留【试卷完成率】；",
               kind: "rename",
             },
             { text: "汇总统计和学生明细不再展示课时总数列，保留【已上架课时数】；", kind: "remove" },
@@ -6030,7 +6030,7 @@
               kind: "remove",
             },
             {
-              text: "在【学习完成率】后新增【作业完成率】；",
+              text: "在【学习完成率】后新增【试卷完成率】；",
               kind: "add",
             },
             {
@@ -6038,7 +6038,7 @@
               kind: "rename",
             },
             {
-              text: "【作业完成率】说明调整为「已完成作业数/作业总数*100%」；",
+              text: "【试卷完成率】说明调整为「已完成试卷数/试卷总数*100%」；",
               kind: "rename",
             },
             {
@@ -6070,7 +6070,7 @@
               kind: "rename",
             },
             {
-              text: "【作业完成情况】说明去掉「点播」，调整为「已完成作业数 / 作业总数」；",
+              text: "【试卷完成情况】说明去掉「点播」，调整为「已完成试卷数 / 试卷总数」；",
               kind: "rename",
             },
             {
@@ -9215,8 +9215,8 @@
       </th>
       <th class="col-ld-rate">
         <span class="jw-th-with-tip">
-          作业完成率
-          <button type="button" class="jw-tip-btn" data-tip="hw-rate" aria-label="作业完成率说明">?</button>
+          试卷完成率
+          <button type="button" class="jw-tip-btn" data-tip="hw-rate" aria-label="试卷完成率说明">?</button>
         </span>
       </th>
       <th class="col-ld-rate">
@@ -9765,8 +9765,8 @@
         </th>
         <th>
           <span class="jw-th-with-tip">
-            作业完成情况
-            <button type="button" class="jw-tip-btn" data-tip="hw-status" aria-label="作业完成情况说明">?</button>
+            试卷完成情况
+            <button type="button" class="jw-tip-btn" data-tip="hw-status" aria-label="试卷完成情况说明">?</button>
           </span>
         </th>
         <th>
@@ -13430,7 +13430,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       "选择“锁定”后，则不允许拖动资源进度条；选择“不锁定”，视频学习累计时长仍需要达到总时长的90%才算学完视频。",
     "avg-ratio": `<div>计算方式：全部学生各课时有效观看时长之和 ÷ 全部学生对应课时总时长之和</div><div>指标含义：反应整体视频内容的观看比例，关注实际观看程度</div>`,
     "learn-rate": `<div>计算方式：视频观看时长达到90%的课时数/已上架课时数*100%</div><div>指标含义：关注完成达标情况</div>`,
-    "hw-rate": "已完成作业数/作业总数*100%",
+    "hw-rate": "已完成试卷数/试卷总数*100%",
     "cw-view-rate": `<div>计算方式：全部学生已查看课件数之和 ÷ 全部学生应查看课件数之和 × 100%</div><div>指标含义：关注课件是否被使用</div>`,
     "cw-content-rate": `<div>计算方式：全部学生已查看的课件去重页数之和 ÷ 全部学生应查看课件总页数之和 × 100%</div><div>指标含义：关注资源内容被查看了多少</div>`,
     "total-duration":
@@ -13438,7 +13438,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     "study-duration":
       "学生学习时长总和。展示时长为友好近似值，进度、达标率以后台原始秒级数据为准。",
     "study-progress": "视频观看时长达到90%的课时数/已上架课时数",
-    "hw-status": "已完成作业数 / 作业总数",
+    "hw-status": "已完成试卷数 / 试卷总数",
     "cw-status": "已查看课件数/课件总数",
   };
 
