@@ -3406,7 +3406,10 @@
   function padXbCoursesFor(subject, grade, source = padXbResourceSource) {
     if (source === "teacher") {
       const teacher = padXbTeacherCourse(subject, grade);
-      return [...(teacher ? [teacher] : []), ...padXbTeacherPublishedCourses(subject, grade)];
+      // 七年级数学仅展示确认的三个普通教师资源包，不再单列蒋雯姓名包。
+      const published = padXbTeacherPublishedCourses(subject, grade);
+      if (subject === "数学" && grade === "七年级") return published;
+      return [...(teacher ? [teacher] : []), ...published];
     }
     return (PAD_XB_COURSES[subject] || []).filter((course) =>
       (course.grade || PAD_XB_STUDENT_GRADE) === grade &&
