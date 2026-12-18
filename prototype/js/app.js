@@ -157,6 +157,7 @@
         protoMode: state.protoMode,
         padXbSubject,
         padXbGrade,
+        padXbResourceSource,
         padXbCourseId,
         padXbTeacherInboxId,
         padXbPlaceDirId,
@@ -2850,6 +2851,8 @@
 
   let padXbSubject = "数学";
   let padXbGrade = "七年级";
+  let padXbResourceSource = "teacher"; // teacher | school
+  let padXbListScrollTop = 0;
   const PAD_XB_STUDENT_GRADE = "七年级";
   const PAD_XB_GRADES = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级"];
   let padXbCourseId = null;
@@ -3358,7 +3361,36 @@
     };
   }
 
-  function padXbCoursesFor(subject, grade) {
+  // PAD 原型：普通教师发布包复用管理端已上架的模拟资源包记录，
+  // 仅接入当前年级、学科对应的任课教师资源；正式发放权限仍由后端校验。
+  function padXbTeacherPublishedCourses(subject, grade) {
+    const teacher = padXbTeacherCourse(subject, grade);
+    if (!teacher) return [];
+    return manageCourseList
+      .filter((row) =>
+        row.source === "teacher" &&
+        row.status === "on" &&
+        row.grade === grade &&
+        row.subject === subject &&
+        row.teacherName === teacher.title
+      )
+      .map((row) => ({
+        id: `tpub-${row.id}`,
+        title: row.title,
+        grade,
+        subject,
+        teacherName: row.teacherName,
+        cover: "./assets/pad/covers/cover-school-1.svg",
+        learned: 0,
+        total: Math.max(0, Number(row.lessons) || 0),
+      }));
+  }
+
+  function padXbCoursesFor(subject, grade, source = padXbResourceSource) {
+    if (source === "teacher") {
+      const teacher = padXbTeacherCourse(subject, grade);
+      return [...(teacher ? [teacher] : []), ...padXbTeacherPublishedCourses(subject, grade)];
+    }
     return (PAD_XB_COURSES[subject] || []).filter((course) => (course.grade || PAD_XB_STUDENT_GRADE) === grade);
   }
 
@@ -3570,6 +3602,7 @@
   function closePadXbHomeSearch() {
     padXbSearchOpen = false;
     padXbSearchQuery = "";
+    resetPadXbListScroll();
     syncPadXbHomeSearchUI();
     renderPadXbCourses();
   }
@@ -3977,6 +4010,10 @@
       for (const subject of PAD_XB_SUBJECTS) {
         const teacher = padXbTeacherCourse(subject, grade);
         if (teacher && teacher.id === id) return teacher;
+        if (id.startsWith("tpub-")) {
+          const published = padXbTeacherPublishedCourses(subject, grade).find((item) => item.id === id);
+          if (published) return published;
+        }
       }
     }
     for (const subject of PAD_XB_SUBJECTS) {
@@ -4020,10 +4057,34 @@
     select.value = padXbGrade;
   }
 
+  function syncPadXbResourceSourceUI() {
+    $("#pad-xb-resource-sources [data-pad-xb-source]").forEach((btn) => {
+      const selected = btn.dataset.padXbSource === padXbResourceSource;
+      btn.classList.toggle("is-active", selected);
+      btn.setAttribute("aria-selected", String(selected));
+    });
+    $("#pad-xb-course-grid")?.setAttribute("aria-labelledby", `pad-xb-source-${padXbResourceSource}`);
+  }
+
+  function resetPadXbListScroll() {
+    padXbListScrollTop = 0;
+    const grid = $("#pad-xb-course-grid");
+    if (grid) grid.scrollTop = 0;
+  }
+
+  function openPadXbHomeFresh() {
+    padXbResourceSource = "teacher";
+    padXbSearchOpen = false;
+    padXbSearchQuery = "";
+    resetPadXbListScroll();
+    openPadModule("xiaoben");
+  }
+
   function renderPadXbCourses() {
     const grid = $("#pad-xb-course-grid");
     const empty = $("#pad-xb-empty");
     const query = String(padXbSearchQuery || "").trim().toLowerCase();
+    const sourceLabel = padXbResourceSource === "teacher" ? "教师资源" : "学校资源";
     let list = padXbCoursesFor(padXbSubject, padXbGrade);
     if (padXbSearchOpen && query) {
       list = list.filter((course) => String(course.title || "").toLowerCase().includes(query));
@@ -4036,7 +4097,7 @@
         const tip = empty.querySelector("p");
         if (tip) {
           tip.textContent =
-            padXbSearchOpen && query ? "未找到相关资源包" : "本学科暂无已发放的拓展学习";
+            padXbSearchOpen && query ? "未找到相关资源包" : `暂无${sourceLabel}`;
         }
       }
       return;
@@ -4044,7 +4105,7 @@
     if (empty) {
       empty.hidden = true;
       const tip = empty.querySelector("p");
-      if (tip) tip.textContent = "本学科暂无已发放的拓展学习";
+      if (tip) tip.textContent = `暂无${sourceLabel}`;
     }
     grid.innerHTML = list
       .map((course, index) => {
@@ -4055,7 +4116,7 @@
         const cover =
           course.cover || "./assets/pad/covers/cover-school-1.svg";
         const pin =
-          padXbSubject === PAD_XB_SUBJECTS[0] && padXbGrade === "七年级" && index === 0
+          padXbResourceSource === "school" && padXbSubject === PAD_XB_SUBJECTS[0] && padXbGrade === "七年级" && index === 0
             ? `<span class="proto-diff-pin proto-diff-pin--cover" data-diff-pin="pad-course-list" role="button" tabindex="0" title="查看此处改动说明">改</span>`
             : "";
         return `<button type="button" class="xb-pad-course" data-pad-xb-course="${escapeAttr(
@@ -4070,7 +4131,9 @@
             ${
               course.teacherPack
                 ? `<span class="xb-pad-course__teacher">授课老师</span>`
-                : ""
+                : course.teacherName
+                  ? `<span class="xb-pad-course__teacher">${escapeAttr(course.teacherName)}老师</span>`
+                  : ""
             }
             <div class="xb-pad-course__progress">
               <span class="xb-pad-course__progress-text">已学：${course.learned}/${
@@ -4082,12 +4145,14 @@
         </button>`;
       })
       .join("");
+    grid.scrollTop = padXbListScrollTop;
   }
 
   function renderPadXbHome() {
     syncPadXbGradeSelect();
     syncPadXbHomeSearchUI();
     renderPadXbSubjects();
+    syncPadXbResourceSourceUI();
     renderPadXbCourses();
   }
 
@@ -7560,12 +7625,13 @@
     $("#pc-jiaowu-back")?.addEventListener("click", showPcHome);
 
     $$("[data-action='open-pad-xiaoben']").forEach((el) => {
-      el.addEventListener("click", () => openPadModule("xiaoben"));
+      el.addEventListener("click", openPadXbHomeFresh);
     });
     $$("[data-action='open-pad-xb-math']").forEach((el) => {
       el.addEventListener("click", () => {
         padXbSubject = "数学";
-        openPadModule("xiaoben");
+        padXbGrade = PAD_XB_STUDENT_GRADE;
+        openPadXbHomeFresh();
       });
     });
 
@@ -7581,6 +7647,7 @@
       const btn = e.target.closest("[data-pad-xb-subject]");
       if (!btn) return;
       padXbSubject = btn.dataset.padXbSubject || "语文";
+      resetPadXbListScroll();
       renderPadXbHome();
       schedulePersist();
     });
@@ -7588,7 +7655,20 @@
     $("#pad-xb-grade")?.addEventListener("change", (e) => {
       const next = e.target.value || "七年级";
       padXbGrade = PAD_XB_GRADES.includes(next) ? next : "七年级";
+      resetPadXbListScroll();
       renderPadXbHome();
+      schedulePersist();
+    });
+
+    $("#pad-xb-resource-sources")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pad-xb-source]");
+      if (!btn) return;
+      const next = btn.dataset.padXbSource;
+      if ((next !== "teacher" && next !== "school") || next === padXbResourceSource) return;
+      padXbResourceSource = next;
+      resetPadXbListScroll();
+      syncPadXbResourceSourceUI();
+      renderPadXbCourses();
       schedulePersist();
     });
 
@@ -7596,6 +7676,7 @@
     $("#pad-xb-search-cancel")?.addEventListener("click", () => closePadXbHomeSearch());
     $("#pad-xb-search-clear")?.addEventListener("click", () => {
       padXbSearchQuery = "";
+      resetPadXbListScroll();
       const input = $("#pad-xb-search-input");
       if (input) {
         input.value = "";
@@ -7606,6 +7687,7 @@
     });
     $("#pad-xb-search-input")?.addEventListener("input", (e) => {
       padXbSearchQuery = e.target.value || "";
+      resetPadXbListScroll();
       syncPadXbHomeSearchUI();
       renderPadXbCourses();
     });
@@ -7616,6 +7698,7 @@
     $("#pad-xb-course-grid")?.addEventListener("click", (e) => {
       const card = e.target.closest("[data-pad-xb-course]");
       if (!card) return;
+      padXbListScrollTop = $("#pad-xb-course-grid")?.scrollTop || 0;
       openPadXbCourse(card.dataset.padXbCourse || "");
     });
 
@@ -16105,6 +16188,11 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     }
     if (saved.padXbGrade && PAD_XB_GRADES.includes(saved.padXbGrade)) {
       padXbGrade = saved.padXbGrade;
+    }
+    if (saved.padXbResourceSource === "teacher" || saved.padXbResourceSource === "school") {
+      padXbResourceSource = saved.padXbResourceSource;
+    } else if (saved.padXbCourseId && !String(saved.padXbCourseId).startsWith("tch-") && !String(saved.padXbCourseId).startsWith("tpub-")) {
+      padXbResourceSource = "school";
     }
     if (saved.padXbCourseId) padXbCourseId = saved.padXbCourseId;
     if (saved.padXbTeacherInboxId) padXbTeacherInboxId = saved.padXbTeacherInboxId;

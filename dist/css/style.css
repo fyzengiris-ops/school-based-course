@@ -4520,6 +4520,56 @@ input.res-upload-field__control {
   pointer-events: none;
 }
 
+.xb-pad-home__resource-sources {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-shrink: 0;
+  gap: 28px;
+  margin: 0 18px;
+  padding: 0 2px;
+  border-bottom: 1px solid rgba(20, 99, 84, 0.13);
+}
+
+.xb-pad-home__resource-source {
+  position: relative;
+  padding: 14px 4px 12px;
+  border: 0;
+  background: transparent;
+  color: #54736b;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.xb-pad-home__resource-source:hover,
+.xb-pad-home__resource-source.is-active {
+  color: #146354;
+}
+
+.xb-pad-home__resource-source.is-active {
+  font-weight: 650;
+}
+
+.xb-pad-home__resource-source.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 4px;
+  right: 4px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #249c86;
+}
+
+.xb-pad-home__resource-source:focus-visible {
+  outline: 2px solid #249c86;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
 .xb-pad-course-grid {
   position: relative;
   z-index: 1;

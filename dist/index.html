@@ -3907,9 +3907,13 @@
 
                   <main class="xb-pad-home__main">
                     <section class="xb-pad-home__panel">
-                      <div class="xb-pad-course-grid" id="pad-xb-course-grid"></div>
+                      <nav class="xb-pad-home__resource-sources" id="pad-xb-resource-sources" role="tablist" aria-label="资源来源">
+                        <button type="button" class="xb-pad-home__resource-source is-active" id="pad-xb-source-teacher" data-pad-xb-source="teacher" role="tab" aria-selected="true" aria-controls="pad-xb-course-grid">教师资源</button>
+                        <button type="button" class="xb-pad-home__resource-source" id="pad-xb-source-school" data-pad-xb-source="school" role="tab" aria-selected="false" aria-controls="pad-xb-course-grid">学校资源</button>
+                      </nav>
+                      <div class="xb-pad-course-grid" id="pad-xb-course-grid" role="tabpanel" aria-labelledby="pad-xb-source-teacher"></div>
                       <div class="xb-pad-home__empty" id="pad-xb-empty" hidden>
-                        <p>本学科暂无已发放的拓展学习</p>
+                        <p>暂无教师资源</p>
                       </div>
                     </section>
                   </main>
