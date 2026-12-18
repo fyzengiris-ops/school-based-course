@@ -5718,7 +5718,7 @@
                   text: "学习方式、视频进度条说明气泡去掉文案中的「学员」；",
                   kind: "rename",
                 },
-                { text: "作业批改仅保留【学生自批】（其余批改方式去掉）；", kind: "remove" },
+                { text: "试卷批改仅保留【学生自批】（其余批改方式去掉）；", kind: "remove" },
                 { text: "【直播课实时巡课】【直播课资源录像】去掉。", kind: "remove" },
               ],
             },
@@ -5827,7 +5827,7 @@
           caption: "原列表【修改】进入的基本信息页（字段对齐拓展学习发布页）",
           changes: [
             {
-              text: "中间字段与已实现的【发布资源包】基础信息保持一致：去掉【学习有效期】【直播资源时间】【资源老师】、整块【资源费用】【资源报名】；作业批改仅保留【学生自批】；【点播课进度条】改为【视频进度条】等（同发布页）；",
+              text: "中间字段与已实现的【发布资源包】基础信息保持一致：去掉【学习有效期】【直播资源时间】【资源老师】、整块【资源费用】【资源报名】；试卷批改仅保留【学生自批】；【点播课进度条】改为【视频进度条】等（同发布页）；",
               kind: "remove",
             },
             { text: "无顶部步骤条；面包屑为【资源包管理 > 基本信息】；", kind: "rename" },
@@ -6724,7 +6724,7 @@
   subgraph S["学生"]
     direction TB
     S1[进入拓展学习]
-    S2[看视频 / 课件 / 做作业]
+    S2[看视频 / 课件 / 做试卷]
   end
 
   subgraph J2g["教务"]
@@ -11156,13 +11156,13 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const resourceType = getRowResourceType(row);
     const showHw = resourceType !== "courseware";
     const showCw = resourceType !== "paper";
-    // 单份课件/试卷不再提供「+」继续追加；仅视频资源行可加配套作业/课件
+    // 单份课件/试卷不再提供「+」继续追加；仅视频资源行可加配套试卷/课件
     const allowAttachAdd = resourceType === "video" && !attachReadonly;
     const hwLead =
       allowAttachAdd
-        ? `<button type="button" class="xb-list-attach__dot" data-list-add-hw="${row.id}" aria-label="添加作业">+</button>
-              <span class="xb-list-attach__label">作业:</span>`
-        : `<span class="xb-list-attach__label">作业:</span>`;
+        ? `<button type="button" class="xb-list-attach__dot" data-list-add-hw="${row.id}" aria-label="添加试卷">+</button>
+              <span class="xb-list-attach__label">试卷:</span>`
+        : `<span class="xb-list-attach__label">试卷:</span>`;
     const cwLead =
       allowAttachAdd
         ? `<button type="button" class="xb-list-attach__dot" data-list-add-cw="${row.id}" aria-label="添加课件">+</button>
@@ -11176,8 +11176,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
             <span class="xb-list-attach xb-list-attach--readonly">
               ${
                 idx === 0
-                  ? `<span class="xb-list-attach__label">作业:</span>`
-                  : `<span class="xb-list-attach__label xb-list-attach__label--spacer" aria-hidden="true">作业:</span>`
+                  ? `<span class="xb-list-attach__label">试卷:</span>`
+                  : `<span class="xb-list-attach__label xb-list-attach__label--spacer" aria-hidden="true">试卷:</span>`
               }
               <a class="xb-preview-link xb-list-attach__link" href="${escapeHref(PREVIEW.paper)}" target="_blank" rel="noopener noreferrer" title="点击预览">${escapeAttr(hw.name)}</a>
             </span>
@@ -11188,7 +11188,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
                 idx === 0
                   ? hwLead
                   : `<span class="xb-list-attach__dot xb-list-attach__dot--spacer" aria-hidden="true"></span>
-              <span class="xb-list-attach__label xb-list-attach__label--spacer" aria-hidden="true">作业:</span>`
+              <span class="xb-list-attach__label xb-list-attach__label--spacer" aria-hidden="true">试卷:</span>`
               }
               <input class="xb-list-attach__name" type="text" value="${escapeAttr(hw.name)}" data-list-hw-name="${row.id}:${hw.key}" readonly title="点击预览" />
               <span class="xb-list-attach__ops">
@@ -11237,13 +11237,13 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
         ? attachReadonly || !allowAttachAdd
           ? `<div class="xb-course-info__meta">
             <span class="xb-list-attach xb-list-attach--readonly">
-              <span class="xb-list-attach__label">作业:</span>
+              <span class="xb-list-attach__label">试卷:</span>
             </span>
           </div>`
           : `<div class="xb-course-info__meta">
             <span class="xb-list-attach">
-              <button type="button" class="xb-list-attach__dot" data-list-add-hw="${row.id}" aria-label="添加作业">+</button>
-              <span class="xb-list-attach__label">作业:</span>
+              <button type="button" class="xb-list-attach__dot" data-list-add-hw="${row.id}" aria-label="添加试卷">+</button>
+              <span class="xb-list-attach__label">试卷:</span>
             </span>
           </div>`
         : "";
@@ -12928,7 +12928,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     });
   }
 
-  /** 教务「添加资源」栈内再开配套作业/课件时，压在添加视频课弹窗之上 */
+  /** 教务「添加资源」栈内再开配套试卷/课件时，压在添加视频课弹窗之上 */
   function shouldAttachModalAboveJw() {
     return (
       addModalSource === "jwAddCourse" ||
@@ -13423,7 +13423,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   const PUBLISH_TIPS = {
     learn: `<ol>
       <li>「按视频进度解锁」模式下，需按课时顺序完成视频学习后才能解锁下一课时。</li>
-      <li>「按作业正确率解锁」模式下，需按课时顺序完成配套作业并正确率达标才能解锁下一课时。在此模式下，配套作业仅支持客观题且系统自动批改。每份试卷正确率可在添加资源页面设置。</li>
+      <li>「按试卷正确率解锁」模式下，需按课时顺序完成配套试卷并正确率达标才能解锁下一课时。在此模式下，配套试卷仅支持客观题且系统自动批改。每份试卷正确率可在添加资源页面设置。</li>
       <li>「自由选择课时学习」模式下，全部课时为解锁状态，可以随意选择课时进行学习。</li>
     </ol>`,
     progress:
@@ -14558,7 +14558,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
           </div>
           <div class="xb-course-card__body">
             <div class="xb-course-card__meta">
-              <span>配套作业:</span>
+              <span>配套试卷:</span>
               <button type="button" class="xb-link-add" data-add-homework="${id}">
                 <span class="xb-link-add__plus">+</span>
                 添加
