@@ -4058,7 +4058,7 @@
   }
 
   function syncPadXbResourceSourceUI() {
-    $("#pad-xb-resource-sources [data-pad-xb-source]").forEach((btn) => {
+    $$("#pad-xb-resource-sources [data-pad-xb-source]").forEach((btn) => {
       const selected = btn.dataset.padXbSource === padXbResourceSource;
       btn.classList.toggle("is-active", selected);
       btn.setAttribute("aria-selected", String(selected));
