@@ -4520,7 +4520,7 @@ input.res-upload-field__control {
   pointer-events: none;
 }
 
-/* 资源来源：与内容层连接的轻量文件夹页签，不使用独立胶囊按钮。 */
+/* 资源来源：与内容层连接的非对称流线页签。 */
 .xb-pad-home__resource-sources {
   --xb-source-sheet: #d9f3eb;
   position: relative;
@@ -4528,7 +4528,7 @@ input.res-upload-field__control {
   display: flex;
   align-items: flex-end;
   flex-shrink: 0;
-  gap: 14px;
+  gap: 30px;
   padding: 12px 28px 0;
 }
 
@@ -4553,7 +4553,7 @@ input.res-upload-field__control {
   min-height: 40px;
   padding: 9px 20px 10px;
   border: 0;
-  border-radius: 13px 13px 0 0;
+  border-radius: 13px 0 0 0;
   background: transparent;
   color: #467466;
   font: inherit;
@@ -4575,25 +4575,29 @@ input.res-upload-field__control {
   background-color: var(--xb-source-sheet);
 }
 
-/* 圆弧转接：选中页签的两端自然过渡至下方资源内容层。 */
+/* 非对称流线：左侧短圆弧收口，右侧以舒展的 S 形斜肩融入内容层。 */
 .xb-pad-home__resource-source.is-active::before,
 .xb-pad-home__resource-source.is-active::after {
   content: "";
   position: absolute;
   bottom: 0;
-  width: 12px;
-  height: 12px;
   pointer-events: none;
 }
 
 .xb-pad-home__resource-source.is-active::before {
-  left: -12px;
-  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--xb-source-sheet) 12px);
+  left: -10px;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--xb-source-sheet) 10px);
 }
 
 .xb-pad-home__resource-source.is-active::after {
-  right: -12px;
-  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--xb-source-sheet) 12px);
+  right: -30px;
+  width: 31px;
+  height: 100%;
+  background-color: var(--xb-source-sheet);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0 C16 0 15 24 24 35 Q27 40 31 40 H0 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 31 40' preserveAspectRatio='none'%3E%3Cpath d='M0 0 C16 0 15 24 24 35 Q27 40 31 40 H0 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 .xb-pad-home__resource-source:focus-visible {
