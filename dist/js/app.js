@@ -3361,11 +3361,28 @@
     };
   }
 
-  // PAD 原型：普通教师发布包复用管理端已上架的模拟资源包记录，
-  // 仅接入当前年级、学科对应的任课教师资源；正式发放权限仍由后端校验。
+  // 七年级数学使用产品确认的 PAD 展示样例；不修改管理端资源及其发布状态。
+  const PAD_XB_MATH_TEACHER_DEMO = [
+    { id: "tpub-demo-all", title: "蒋雯老师教的七年级3个班全体学生", total: 8 },
+    { id: "tpub-6", title: "函数（3个班的尖子生）", total: 5 },
+    { id: "tpub-7", title: "代数（3个班的尖子生）", total: 7 },
+  ];
+  const PAD_XB_MATH_SCHOOL_DEMO_IDS = new Set(["shu-1", "shu-2", "shu-3"]);
+
   function padXbTeacherPublishedCourses(subject, grade) {
     const teacher = padXbTeacherCourse(subject, grade);
     if (!teacher) return [];
+    if (subject === "数学" && grade === "七年级") {
+      return PAD_XB_MATH_TEACHER_DEMO.map((row) => ({
+        ...row,
+        grade,
+        subject,
+        teacherName: teacher.title,
+        cover: "./assets/pad/covers/cover-school-1.svg",
+        learned: 0,
+      }));
+    }
+    // 其他年级学科沿用原先已上架的任课教师模拟资源包。
     return manageCourseList
       .filter((row) =>
         row.source === "teacher" &&
@@ -3391,7 +3408,10 @@
       const teacher = padXbTeacherCourse(subject, grade);
       return [...(teacher ? [teacher] : []), ...padXbTeacherPublishedCourses(subject, grade)];
     }
-    return (PAD_XB_COURSES[subject] || []).filter((course) => (course.grade || PAD_XB_STUDENT_GRADE) === grade);
+    return (PAD_XB_COURSES[subject] || []).filter((course) =>
+      (course.grade || PAD_XB_STUDENT_GRADE) === grade &&
+      (subject !== "数学" || grade !== "七年级" || PAD_XB_MATH_SCHOOL_DEMO_IDS.has(course.id))
+    );
   }
 
   const PAD_XB_COURSES = {
@@ -3445,7 +3465,7 @@
     数学: [
       {
         id: "shu-1",
-        title: "一次函数",
+        title: "开通拓展学习的全部学生",
         grade: "七年级",
         tag: "school",
         tagLabel: "校本",
@@ -3456,7 +3476,7 @@
       },
       {
         id: "shu-2",
-        title: "有理数及其运算",
+        title: "数列（冲刺班）",
         grade: "七年级",
         tag: "school",
         tagLabel: "校本",
@@ -3467,7 +3487,7 @@
       },
       {
         id: "shu-3",
-        title: "整式的加减",
+        title: "立体几何（冲刺班）",
         grade: "七年级",
         tag: "school",
         tagLabel: "校本",
@@ -4128,13 +4148,6 @@
           </div>
           <div class="xb-pad-course__body">
             <span class="xb-pad-course__title">${escapeAttr(course.title)}</span>
-            ${
-              course.teacherPack
-                ? `<span class="xb-pad-course__teacher">授课老师</span>`
-                : course.teacherName
-                  ? `<span class="xb-pad-course__teacher">${escapeAttr(course.teacherName)}老师</span>`
-                  : ""
-            }
             <div class="xb-pad-course__progress">
               <span class="xb-pad-course__progress-text">已学：${course.learned}/${
           course.total
