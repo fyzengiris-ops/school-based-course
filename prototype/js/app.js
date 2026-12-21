@@ -118,9 +118,9 @@
       name: $("#jw-pub-name")?.value || "",
       grade: $("#jw-pub-grade")?.value || "",
       subject: $("#jw-pub-subject")?.value || "",
-      learnMode: $('input[name="jw-learn-mode"]:checked')?.value || "order",
+      learnMode: $('input[name="jw-learn-mode"]:checked')?.value || "free",
       learnSub: $('input[name="jw-learn-sub"]:checked')?.value || "video",
-      progress: $('input[name="jw-progress"]:checked')?.value || "lock",
+      progress: $('input[name="jw-progress"]:checked')?.value || "unlock",
       hwCheck: $('input[name="jw-hw-check"]:checked')?.value || "self",
     };
   }
@@ -134,13 +134,13 @@
     }
     if ($("#jw-pub-grade") && form.grade) $("#jw-pub-grade").value = form.grade;
     if ($("#jw-pub-subject") && form.subject) $("#jw-pub-subject").value = form.subject;
-    const learnMode = $(`input[name="jw-learn-mode"][value="${form.learnMode || "order"}"]`);
+    const learnMode = $(`input[name="jw-learn-mode"][value="${form.learnMode || "free"}"]`);
     if (learnMode) learnMode.checked = true;
     const learnSub = $(`input[name="jw-learn-sub"][value="${form.learnSub || "video"}"]`);
     if (learnSub) learnSub.checked = true;
     const sub = $("#jw-learn-sub");
-    if (sub) sub.hidden = form.learnMode === "free";
-    const progress = $(`input[name="jw-progress"][value="${form.progress || "lock"}"]`);
+    if (sub) sub.hidden = (form.learnMode || "free") === "free";
+    const progress = $(`input[name="jw-progress"][value="${form.progress || "unlock"}"]`);
     if (progress) progress.checked = true;
     const hw = $(`input[name="jw-hw-check"][value="${form.hwCheck || "self"}"]`);
     if (hw) hw.checked = true;
@@ -12257,14 +12257,14 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const subject = $("#jw-pub-subject");
     if (grade) grade.value = "初一";
     if (subject) subject.value = "数学";
-    const order = $('input[name="jw-learn-mode"][value="order"]');
-    if (order) order.checked = true;
+    const free = $('input[name="jw-learn-mode"][value="free"]');
+    if (free) free.checked = true;
     const video = $('input[name="jw-learn-sub"][value="video"]');
     if (video) video.checked = true;
     const sub = $("#jw-learn-sub");
-    if (sub) sub.hidden = false;
-    const lock = $('input[name="jw-progress"][value="lock"]');
-    if (lock) lock.checked = true;
+    if (sub) sub.hidden = true;
+    const unlock = $('input[name="jw-progress"][value="unlock"]');
+    if (unlock) unlock.checked = true;
     const self = $('input[name="jw-hw-check"][value="self"]');
     if (self) self.checked = true;
   }
@@ -13621,9 +13621,9 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
 
     document.querySelectorAll('input[name="jw-learn-mode"], input[name="tc-learn-mode"]').forEach((radio) => {
       radio.addEventListener("change", () => {
-        const sub = $("#jw-learn-sub");
-        const mode = $$('input[name="jw-learn-mode"]:checked')[0]?.value;
-        if (sub) sub.hidden = mode === "free";
+        const prefix = radio.name === "tc-learn-mode" ? "tc" : "jw";
+        const sub = document.getElementById(`${prefix}-learn-sub`);
+        if (sub && radio.checked) sub.hidden = radio.value === "free";
         schedulePersist();
       });
     });
