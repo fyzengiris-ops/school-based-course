@@ -113,8 +113,11 @@
     persistTimer = setTimeout(persistProtoState, 120);
   }
 
+  const PUBLISH_VIDEO_DEFAULTS_VERSION = 2;
+
   function snapshotPublishForm() {
     return {
+      videoDefaultsVersion: PUBLISH_VIDEO_DEFAULTS_VERSION,
       name: $("#jw-pub-name")?.value || "",
       grade: $("#jw-pub-grade")?.value || "",
       subject: $("#jw-pub-subject")?.value || "",
@@ -134,16 +137,24 @@
     }
     if ($("#jw-pub-grade") && form.grade) $("#jw-pub-grade").value = form.grade;
     if ($("#jw-pub-subject") && form.subject) $("#jw-pub-subject").value = form.subject;
-    const learnMode = $(`input[name="jw-learn-mode"][value="${form.learnMode || "free"}"]`);
-    if (learnMode) learnMode.checked = true;
-    const learnSub = $(`input[name="jw-learn-sub"][value="${form.learnSub || "video"}"]`);
-    if (learnSub) learnSub.checked = true;
-    const sub = $("#jw-learn-sub");
-    if (sub) sub.hidden = (form.learnMode || "free") === "free";
-    const progress = $(`input[name="jw-progress"][value="${form.progress || "unlock"}"]`);
-    if (progress) progress.checked = true;
+    // 旧版缓存无法区分旧默认值与主动选择；仅迁移这两项视频设置，其他表单内容照常恢复。
+    applyPublishVideoSettings(form.videoDefaultsVersion === PUBLISH_VIDEO_DEFAULTS_VERSION ? form : {});
     const hw = $(`input[name="jw-hw-check"][value="${form.hwCheck || "self"}"]`);
     if (hw) hw.checked = true;
+  }
+
+  function applyPublishVideoSettings(settings = {}) {
+    const mode = settings.learnMode === "order" ? "order" : "free";
+    const subMode = settings.learnSub === "hw" ? "hw" : "video";
+    const progressMode = settings.progress === "lock" ? "lock" : "unlock";
+    const learn = $(`input[name="jw-learn-mode"][value="${mode}"]`);
+    if (learn) learn.checked = true;
+    const learnSub = $(`input[name="jw-learn-sub"][value="${subMode}"]`);
+    if (learnSub) learnSub.checked = true;
+    const sub = $("#jw-learn-sub");
+    if (sub) sub.hidden = mode !== "order";
+    const progress = $(`input[name="jw-progress"][value="${progressMode}"]`);
+    if (progress) progress.checked = true;
   }
 
   function persistProtoState() {
@@ -12257,14 +12268,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const subject = $("#jw-pub-subject");
     if (grade) grade.value = "初一";
     if (subject) subject.value = "数学";
-    const free = $('input[name="jw-learn-mode"][value="free"]');
-    if (free) free.checked = true;
-    const video = $('input[name="jw-learn-sub"][value="video"]');
-    if (video) video.checked = true;
-    const sub = $("#jw-learn-sub");
-    if (sub) sub.hidden = true;
-    const unlock = $('input[name="jw-progress"][value="unlock"]');
-    if (unlock) unlock.checked = true;
+    applyPublishVideoSettings();
     const self = $('input[name="jw-hw-check"][value="self"]');
     if (self) self.checked = true;
   }
@@ -12280,6 +12284,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     const subject = $("#jw-pub-subject");
     if (grade && row.grade) grade.value = row.grade;
     if (subject && row.subject) subject.value = row.subject;
+    // 已有演示资源包没有独立保存的视频配置，避免沿用上一次打开表单的选项。
+    applyPublishVideoSettings();
   }
 
   function collectPublishForm() {

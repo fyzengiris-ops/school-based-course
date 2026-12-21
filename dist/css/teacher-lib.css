@@ -2130,7 +2130,7 @@
 }
 
 .jw-publish-label {
-  width: 130px;
+  width: 152px;
   flex-shrink: 0;
   text-align: right;
   color: #666;
@@ -2141,6 +2141,7 @@
 
 .jw-publish-row--top .jw-publish-label {
   line-height: 32px;
+  white-space: nowrap;
 }
 
 .jw-publish-label .req {
