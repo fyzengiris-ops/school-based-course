@@ -4473,11 +4473,27 @@
     },
   ];
 
+  // 全体学生演示包不按目录组织，保留原有资源及配套资源、学习状态和动作。
+  function isPadFlatDemoPack(course) {
+    return course?.id === "tpub-demo-all";
+  }
+
+  function stripDemoSectionPrefix(title) {
+    return String(title || "").replace(/^第[一二三四五六七八九十\d]+节\s*/, "");
+  }
+
+  function padDemoFlatItems() {
+    return PAD_XB_B_UNITS.flatMap((unit) => unit.items || []).map((item) => ({
+      ...item,
+      title: stripDemoSectionPrefix(item.title),
+    }));
+  }
+
   function walkPadXbBItems(visitor) {
     const course = findPadXbCourse(padXbCourseId);
     const units = course?.teacherPack
       ? [{ items: course.resources || [] }]
-      : PAD_XB_B_UNITS;
+      : isPadFlatDemoPack(course) ? [{ items: padDemoFlatItems() }] : PAD_XB_B_UNITS;
     for (const unit of units) {
       for (const item of unit.items || []) {
         if (visitor(item, null) === false) return;
@@ -4708,7 +4724,9 @@
     const course = findPadXbCourse(padXbCourseId);
     const html = course?.teacherPack
       ? (course.resources || []).map(renderPadXbBTopItem).join("")
-      : PAD_XB_B_UNITS.map(
+      : isPadFlatDemoPack(course)
+        ? padDemoFlatItems().map(renderPadXbBTopItem).join("")
+        : PAD_XB_B_UNITS.map(
           (unit) =>
             `<div class="xb-pad-course-b__unit">${escapeAttr(unit.title)}</div>${(unit.items || [])
               .map(renderPadXbBTopItem)
@@ -4952,6 +4970,12 @@
       listEl.innerHTML = (course.resources || []).map(renderPadXbTeacherSchemeAItem).join("");
       return;
     }
+    if (isPadFlatDemoPack(course)) {
+      listEl.innerHTML = PAD_XB_LESSONS.map((lesson) =>
+        renderPadXbLessonBlock({ ...lesson, title: stripDemoSectionPrefix(lesson.title) })
+      ).join("");
+      return;
+    }
     listEl.innerHTML = `<div class="xb-pad-course-catalog__unit">第1章 默认单元</div>${PAD_XB_LESSONS.map(
       renderPadXbLessonBlock
     ).join("")}`;
@@ -4968,7 +4992,8 @@
 
   function renderPadXbCoursePage(course) {
     const title = padXbCourseDetailTitle(course);
-    const lastLesson = course?.lastLesson || "第2节 一次函数在实际生活中的应用";
+    const rawLastLesson = course?.lastLesson || "第2节 一次函数在实际生活中的应用";
+    const lastLesson = isPadFlatDemoPack(course) ? stripDemoSectionPrefix(rawLastLesson) : rawLastLesson;
     const titleEl = $("#pad-xb-course-title");
     const metaEl = $("#pad-xb-course-meta");
     const lastEl = $("#pad-xb-course-last");
@@ -12834,10 +12859,35 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     applyScheduleModeUI();
   }
 
+  // 教师端第一份全体学生演示包与教务端同 ID 的样例使用不同资源数据。
+  function isFlatTeacherDemoSchedule() {
+    return manageScope === "tc" && Number(editingPublishId) === 1;
+  }
+
+  function flattenDemoScheduleUnits() {
+    if (!scheduleUnits.length) {
+      scheduleUnits.push({ id: scheduleUnitSeq++, customName: null, open: true, editing: false, lessons: [] });
+    } else if (scheduleUnits.length > 1 || scheduleUnits[0].customName || !scheduleUnits[0].open || scheduleUnits[0].editing) {
+      const root = {
+        id: scheduleUnits[0].id,
+        customName: null,
+        open: true,
+        editing: false,
+        lessons: scheduleUnits.flatMap((unit) => unit.lessons || []),
+      };
+      scheduleUnits.splice(0, scheduleUnits.length, root);
+    }
+    return scheduleUnits[0];
+  }
+
   function renderScheduleUnits() {
     const list = $("#jw-unit-list");
     const empty = $("#jw-schedule-empty");
     if (!list || !empty) return;
+    const flat = isFlatTeacherDemoSchedule();
+    if (flat) flattenDemoScheduleUnits();
+    const addBtn = $("#jw-add-unit-btn");
+    if (addBtn) addBtn.textContent = flat ? "添加资源" : "添加目录";
     const hasUnits = scheduleUnits.length > 0;
     empty.hidden = hasUnits;
     list.hidden = !hasUnits;
@@ -12856,8 +12906,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
                placeholder="请输入单元名称" value="${escapeAttr(unit.customName || "")}" />`
           : `<span class="jw-unit__chapter">${chapter}</span>
              <span class="jw-unit__name">${escapeAttr(displayName)}</span>`;
-        return `<article class="jw-unit${unit.open ? " is-open" : ""}" data-unit-id="${unit.id}">
-          <div class="jw-unit__head">
+        return `<article class="jw-unit${unit.open ? " is-open" : ""}${flat ? " jw-unit--flat" : ""}" data-unit-id="${unit.id}">
+          ${flat ? "" : `<div class="jw-unit__head">
             <button type="button" class="jw-unit__toggle" data-unit-toggle="${unit.id}" aria-label="展开收起">∨</button>
             <div class="jw-unit__title-wrap${editing ? " is-editing" : ""}">
               ${titleHtml}
@@ -12882,7 +12932,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
               </button>
               <button type="button" class="xb-btn xb-btn--ghost jw-unit__add-course" data-unit-add-course="${unit.id}">+ 添加资源</button>
             </div>
-          </div>
+          </div>`}
           <div class="jw-unit__body">
             ${
               unit.lessons && unit.lessons.length
@@ -12927,6 +12977,10 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   }
 
   function addScheduleUnit() {
+    if (isFlatTeacherDemoSchedule()) {
+      openAddCourseModal(flattenDemoScheduleUnits().id);
+      return;
+    }
     scheduleUnits.forEach((u) => {
       u.editing = false;
     });

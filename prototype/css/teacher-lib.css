@@ -2716,6 +2716,15 @@
   background: #fff;
 }
 
+.jw-unit--flat {
+  border: none;
+  border-radius: 0;
+}
+
+.jw-unit--flat .jw-unit__lesson {
+  padding-left: 20px;
+}
+
 .jw-unit__lesson:last-child {
   border-bottom: none;
 }
