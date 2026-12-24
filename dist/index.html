@@ -1477,6 +1477,31 @@
                       <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-learners" title="查看此处改动说明">改</button>
                     </nav>
 
+                    <div class="jw-learners-filters" data-learners-person-panel>
+                      <label class="xb-field" id="tc-learners-class-field">
+                        <span class="xb-field__label">班级:</span>
+                        <select class="xb-select" id="tc-learners-class" aria-label="班级">
+                          <option selected>全部</option>
+                          <option>一年级1班</option>
+                          <option>一年级2班</option>
+                          <option>三年级1班</option>
+                        </select>
+                      </label>
+                      <label class="xb-field">
+                        <span class="xb-field__label">学生:</span>
+                        <input
+                          class="xb-input"
+                          id="tc-learners-keyword"
+                          type="text"
+                          placeholder="乐号/姓名"
+                          aria-label="学生"
+                        />
+                      </label>
+                      <button type="button" class="xb-btn xb-btn--ghost" id="tc-learners-query">查询</button>
+                    </div>
+                  </div>
+
+                  <div class="jw-learners-bar">
                     <div class="jw-learners-mode-switch-wrap">
                       <div class="jw-learners-mode-checks" role="group" aria-label="学习开放方式">
                         <div class="jw-learners-mode-check-block">
@@ -1497,42 +1522,18 @@
                       </div>
                       <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-2" title="查看新增说明">新增2</span>
                     </div>
+                    <div class="jw-learners-actions" data-learners-person-panel>
+                      <button type="button" class="xb-btn xb-btn--ghost" data-learners-act="批量导入">批量导入</button>
+                      <button type="button" class="xb-btn xb-btn--ghost" id="tc-learners-add-btn" data-learners-act="添加学生">添加学生</button>
+                      <button type="button" class="xb-btn xb-btn--ghost jw-learners-remove" data-learners-act="批量移除">
+                        批量移除
+                      </button>
+                      <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-export" title="查看此处改动说明">改</button>
+                      <button type="button" class="xb-btn xb-btn--primary" data-learners-act="导出">导出</button>
+                    </div>
                   </div>
 
                   <div class="jw-learners-person-panel" data-learners-person-panel>
-                    <div class="jw-learners-bar">
-                      <div class="jw-learners-filters">
-                        <label class="xb-field" id="tc-learners-class-field">
-                          <span class="xb-field__label">班级:</span>
-                          <select class="xb-select" id="tc-learners-class" aria-label="班级">
-                            <option selected>全部</option>
-                            <option>一年级1班</option>
-                            <option>一年级2班</option>
-                            <option>三年级1班</option>
-                          </select>
-                        </label>
-                        <label class="xb-field">
-                          <span class="xb-field__label">学生:</span>
-                          <input
-                            class="xb-input"
-                            id="tc-learners-keyword"
-                            type="text"
-                            placeholder="乐号/姓名"
-                            aria-label="学生"
-                          />
-                        </label>
-                        <button type="button" class="xb-btn xb-btn--ghost" id="tc-learners-query">查询</button>
-                      </div>
-                      <div class="jw-learners-actions">
-                        <button type="button" class="xb-btn xb-btn--ghost" data-learners-act="批量导入">批量导入</button>
-                        <button type="button" class="xb-btn xb-btn--ghost" id="tc-learners-add-btn" data-learners-act="添加学生">添加学生</button>
-                        <button type="button" class="xb-btn xb-btn--ghost jw-learners-remove" data-learners-act="批量移除">
-                          批量移除
-                        </button>
-                        <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-export" title="查看此处改动说明">改</button>
-                        <button type="button" class="xb-btn xb-btn--primary" data-learners-act="导出">导出</button>
-                      </div>
-                    </div>
 
                     <div class="xb-table-wrap">
                       <table class="xb-table xb-table--learners">
@@ -2503,6 +2504,31 @@
                       <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-learners" title="查看此处改动说明">改</button>
                     </nav>
 
+                    <div class="jw-learners-filters" data-learners-person-panel>
+                      <label class="xb-field" id="jw-learners-class-field">
+                        <span class="xb-field__label">年级/班级:</span>
+                        <select class="xb-select" id="jw-learners-class" aria-label="年级班级">
+                          <option selected>全部</option>
+                          <option>一年级1班</option>
+                          <option>一年级2班</option>
+                          <option>三年级1班</option>
+                        </select>
+                      </label>
+                      <label class="xb-field">
+                        <span class="xb-field__label">学生:</span>
+                        <input
+                          class="xb-input"
+                          id="jw-learners-keyword"
+                          type="text"
+                          placeholder="乐号/姓名"
+                          aria-label="学生"
+                        />
+                      </label>
+                      <button type="button" class="xb-btn xb-btn--ghost" id="jw-learners-query">查询</button>
+                    </div>
+                  </div>
+
+                  <div class="jw-learners-bar">
                     <div class="jw-learners-mode-switch-wrap">
                       <div class="jw-learners-mode-checks" role="group" aria-label="学习开放方式">
                         <div class="jw-learners-mode-check-block">
@@ -2534,42 +2560,18 @@
                       </div>
                       <span class="proto-add-pin proto-add-pin--inline" data-add-pin="add-2" title="查看新增说明">新增2</span>
                     </div>
+                    <div class="jw-learners-actions" data-learners-person-panel>
+                      <button type="button" class="xb-btn xb-btn--ghost" data-learners-act="批量导入">批量导入</button>
+                      <button type="button" class="xb-btn xb-btn--ghost" id="jw-learners-add-btn" data-learners-act="添加学生">添加学生</button>
+                      <button type="button" class="xb-btn xb-btn--ghost jw-learners-remove" data-learners-act="批量移除">
+                        批量移除
+                      </button>
+                      <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-export" title="查看此处改动说明">改</button>
+                      <button type="button" class="xb-btn xb-btn--primary" data-learners-act="导出">导出</button>
+                    </div>
                   </div>
 
                   <div class="jw-learners-person-panel" data-learners-person-panel>
-                    <div class="jw-learners-bar">
-                      <div class="jw-learners-filters">
-                        <label class="xb-field" id="jw-learners-class-field">
-                          <span class="xb-field__label">年级/班级:</span>
-                          <select class="xb-select" id="jw-learners-class" aria-label="年级班级">
-                            <option selected>全部</option>
-                            <option>一年级1班</option>
-                            <option>一年级2班</option>
-                            <option>三年级1班</option>
-                          </select>
-                        </label>
-                        <label class="xb-field">
-                          <span class="xb-field__label">学生:</span>
-                          <input
-                            class="xb-input"
-                            id="jw-learners-keyword"
-                            type="text"
-                            placeholder="乐号/姓名"
-                            aria-label="学生"
-                          />
-                        </label>
-                        <button type="button" class="xb-btn xb-btn--ghost" id="jw-learners-query">查询</button>
-                      </div>
-                      <div class="jw-learners-actions">
-                        <button type="button" class="xb-btn xb-btn--ghost" data-learners-act="批量导入">批量导入</button>
-                        <button type="button" class="xb-btn xb-btn--ghost" id="jw-learners-add-btn" data-learners-act="添加学生">添加学生</button>
-                        <button type="button" class="xb-btn xb-btn--ghost jw-learners-remove" data-learners-act="批量移除">
-                          批量移除
-                        </button>
-                        <button type="button" class="proto-diff-pin proto-diff-pin--inline" data-diff-pin="pc-jw-export" title="查看此处改动说明">改</button>
-                        <button type="button" class="xb-btn xb-btn--primary" data-learners-act="导出">导出</button>
-                      </div>
-                    </div>
 
                     <div class="xb-table-wrap">
                       <table class="xb-table xb-table--learners">

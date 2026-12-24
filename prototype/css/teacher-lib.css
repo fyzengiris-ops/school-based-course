@@ -550,6 +550,19 @@
   margin-bottom: 16px;
 }
 
+.jw-learners-head .jw-learners-filters {
+  margin-left: auto;
+}
+
+.jw-learners-bar .jw-learners-actions {
+  margin-left: auto;
+}
+
+/* 仅设备开放时仍可切换开放方式，学生查询、维护操作及名单表格统一隐藏。 */
+.xb-card--learners [data-learners-person-panel][hidden] {
+  display: none !important;
+}
+
 .jw-learners-mode-switch-wrap {
   display: inline-flex;
   align-items: center;
