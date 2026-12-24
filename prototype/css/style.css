@@ -3877,6 +3877,34 @@ input.res-upload-field__control {
   pointer-events: none;
 }
 
+/* 首页底图的姓名区域使用独立文本覆盖，保持原有头像和学生身份标签。 */
+.pad-home__student-name {
+  position: absolute;
+  z-index: 7;
+  left: 11.45%;
+  top: 17.38%;
+  width: 4.55%;
+  height: 2.8%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  padding-left: 0.19cqw;
+  background: linear-gradient(90deg, #e6f7f1, #e5f8ef);
+  color: #333e3d;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 1.36cqw;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 竖屏采用居中裁切，原姓名已位于可视区域之外。 */
+.pad-device.is-portrait .pad-home__student-name {
+  display: none;
+}
+
 /* 学生端：宫格新增【拓展学习】（「更多」右侧） */
 .pad-app {
   position: absolute;

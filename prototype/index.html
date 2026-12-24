@@ -2857,6 +2857,25 @@
                     </div>
                   </div>
 
+                  <div class="jw-tdata-filter-bar">
+                    <label class="xb-field" id="jw-tdata-subject-field" hidden>
+                      <span class="xb-field__label">学科:</span>
+                      <select class="xb-select" id="jw-tdata-subject" aria-label="学科">
+                        <option value="数学" selected>数学</option>
+                      </select>
+                    </label>
+                    <div class="xb-field jw-tdata-date-field">
+                      <span class="xb-field__label">分享日期：</span>
+                      <div class="jw-tdata-date-range" role="group" aria-label="分享日期范围">
+                        <input type="date" class="jw-tdata-date-input" id="jw-tdata-date-start" aria-label="开始日期" />
+                        <span class="xb-date-range__sep" aria-hidden="true">→</span>
+                        <input type="date" class="jw-tdata-date-input" id="jw-tdata-date-end" aria-label="结束日期" />
+                      </div>
+                    </div>
+                    <button type="button" class="xb-btn xb-btn--ghost" id="jw-tdata-query">查询</button>
+                    <button type="button" class="xb-btn jw-tdata-reset" id="jw-tdata-reset">重置</button>
+                    <span class="jw-tdata-date-error" id="jw-tdata-date-error" role="alert" hidden>开始日期不能晚于结束日期</span>
+                  </div>
                   <div data-tdata-pane="teacher">
                     <div class="xb-table-wrap">
                       <table class="xb-table xb-table--tdata">
@@ -2877,14 +2896,6 @@
                   </div>
 
                   <div data-tdata-pane="subject" hidden>
-                    <div class="jw-tdata-subject-bar">
-                      <label class="xb-field">
-                        <span class="xb-field__label">学科:</span>
-                        <select class="xb-select" id="jw-tdata-subject" aria-label="学科">
-                          <option value="数学" selected>数学</option>
-                        </select>
-                      </label>
-                    </div>
                     <div class="xb-table-wrap">
                       <table class="xb-table xb-table--tdata">
                         <thead>
@@ -3725,6 +3736,7 @@
                   data-src="./assets/pad-student-home1.jpg?v=085-pad-notif"
                   alt="学生 PAD 首页"
                 />
+                <span class="pad-home__student-name">任逸帆</span>
                 <!-- 「更多」右侧新增【拓展学习】入口（风格对齐宫格图标） -->
                 <button
                   type="button"

@@ -11537,17 +11537,61 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
 
   let teacherDataDim = "teacher";
   let teacherDataSubject = "数学";
+  let teacherDataDateRange = { start: "", end: "" };
 
-  function teacherShareRows() {
+  // 原型模拟分享事件：保留原累计数量，固定分布在 2026 年 12 月 1–22 日。
+  // 实际开发须使用真实资源分享记录的日期，不使用此模拟分布。
+  const TEACHER_SHARE_EVENTS = TEACHER_SHARE_DATA.flatMap((teacher, teacherIndex) =>
+    teacher.subjects.flatMap((item, subjectIndex) =>
+      Array.from({ length: item.count }, (_, index) => ({
+        teacher: teacher.name,
+        subject: item.subject,
+        date: "2026-12-" + String(1 + (teacherIndex * 5 + subjectIndex * 3 + index * 7) % 22).padStart(2, "0"),
+      }))
+    )
+  );
+
+  function teacherShareRows(range = teacherDataDateRange) {
+    const counts = new Map();
+    for (const event of TEACHER_SHARE_EVENTS) {
+      if (range.start && event.date < range.start) continue;
+      if (range.end && event.date > range.end) continue;
+      const key = JSON.stringify([event.teacher, event.subject]);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
     return TEACHER_SHARE_DATA.map((teacher) => {
-      const subjects = [...teacher.subjects].sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject, "zh"));
+      const subjects = teacher.subjects
+        .map((item) => ({ subject: item.subject, count: counts.get(JSON.stringify([teacher.name, item.subject])) || 0 }))
+        .sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject, "zh"));
       return {
         name: teacher.name,
         shared: subjects.reduce((sum, item) => sum + item.count, 0),
-        subjectCount: subjects.length,
+        // 任教学科数是教师属性，不随分享日期变化。
+        subjectCount: teacher.subjects.length,
         subjects,
       };
     }).sort((a, b) => b.shared - a.shared || a.name.localeCompare(b.name, "zh"));
+  }
+
+  function applyTeacherDataDateRange(reset = false) {
+    const startInput = document.getElementById("jw-tdata-date-start");
+    const endInput = document.getElementById("jw-tdata-date-end");
+    const error = document.getElementById("jw-tdata-date-error");
+    if (!startInput || !endInput) return;
+    if (reset) {
+      startInput.value = "";
+      endInput.value = "";
+    }
+    const start = startInput.value;
+    const end = endInput.value;
+    const invalid = !!(start && end && start > end);
+    if (error) error.hidden = !invalid;
+    startInput.setAttribute("aria-invalid", String(invalid));
+    endInput.setAttribute("aria-invalid", String(invalid));
+    if (invalid) return;
+    teacherDataDateRange = { start, end };
+    closeTeacherDataDetail();
+    renderTeacherDataPage();
   }
 
   function teacherShareSubjects() {
@@ -11571,6 +11615,8 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     root.querySelectorAll("[data-tdata-pane]").forEach((pane) => {
       pane.hidden = pane.dataset.tdataPane !== teacherDataDim;
     });
+    const subjectField = document.getElementById("jw-tdata-subject-field");
+    if (subjectField) subjectField.hidden = teacherDataDim !== "subject";
     if (teacherDataDim === "teacher") renderTeacherDataByTeacher();
     else renderTeacherDataBySubject();
   }
@@ -15723,6 +15769,16 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     document.getElementById("jw-tdata-subject")?.addEventListener("change", (e) => {
       teacherDataSubject = e.target.value || "";
       renderTeacherDataBySubject();
+    });
+    document.getElementById("jw-tdata-query")?.addEventListener("click", () => applyTeacherDataDateRange());
+    document.getElementById("jw-tdata-reset")?.addEventListener("click", () => applyTeacherDataDateRange(true));
+    ["jw-tdata-date-start", "jw-tdata-date-end"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyTeacherDataDateRange();
+        }
+      });
     });
     document.querySelectorAll("[data-jw-manage-source]").forEach((btn) => {
       btn.addEventListener("click", () => {
