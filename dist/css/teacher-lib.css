@@ -2479,6 +2479,8 @@
 .jw-schedule-toolbar {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 24px;
 }
 

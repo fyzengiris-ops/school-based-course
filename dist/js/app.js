@@ -12466,6 +12466,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     return (Array.isArray(units) ? units : []).map((unit) => ({
       id: unit.id,
       customName: unit.customName ?? null,
+      ...(unit.rootLevel ? { rootLevel: true } : {}),
       open: unit.open !== false,
       editing: false,
       lessons: Array.isArray(unit.lessons)
@@ -12864,40 +12865,53 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
     return manageScope === "tc" && Number(editingPublishId) === 1;
   }
 
-  function flattenDemoScheduleUnits() {
-    if (!scheduleUnits.length) {
-      scheduleUnits.push({ id: scheduleUnitSeq++, customName: null, open: true, editing: false, lessons: [] });
-    } else if (scheduleUnits.length > 1 || scheduleUnits[0].customName || !scheduleUnits[0].open || scheduleUnits[0].editing) {
-      const root = {
-        id: scheduleUnits[0].id,
-        customName: null,
-        open: true,
-        editing: false,
-        lessons: scheduleUnits.flatMap((unit) => unit.lessons || []),
-      };
-      scheduleUnits.splice(0, scheduleUnits.length, root);
+  // 仅迁移旧的全体学生演示包。已有根层标记时不再合并，允许后续新建目录。
+  function migrateFlatDemoSchedule() {
+    if (!isFlatTeacherDemoSchedule() || scheduleUnits.some((unit) => unit.rootLevel)) return;
+    const root = {
+      id: scheduleUnits[0]?.id ?? scheduleUnitSeq++,
+      rootLevel: true,
+      customName: null,
+      open: true,
+      editing: false,
+      lessons: scheduleUnits.flatMap((unit) => unit.lessons || []),
+    };
+    scheduleUnits.splice(0, scheduleUnits.length, root);
+  }
+
+  function ensureRootScheduleUnit() {
+    migrateFlatDemoSchedule();
+    let root = scheduleUnits.find((unit) => unit.rootLevel);
+    if (!root) {
+      root = { id: scheduleUnitSeq++, rootLevel: true, customName: null, open: true, editing: false, lessons: [] };
+      scheduleUnits.unshift(root);
     }
-    return scheduleUnits[0];
+    return root;
+  }
+
+  function addRootScheduleResource() {
+    openAddCourseModal(ensureRootScheduleUnit().id);
   }
 
   function renderScheduleUnits() {
     const list = $("#jw-unit-list");
     const empty = $("#jw-schedule-empty");
     if (!list || !empty) return;
-    const flat = isFlatTeacherDemoSchedule();
-    if (flat) flattenDemoScheduleUnits();
-    const addBtn = $("#jw-add-unit-btn");
-    if (addBtn) addBtn.textContent = flat ? "添加资源" : "添加目录";
-    const hasUnits = scheduleUnits.length > 0;
+    migrateFlatDemoSchedule();
+    // 空根层不显示占位章节；目录独立编号，不因根层资源而偏移。
+    const visibleUnits = scheduleUnits.filter((unit) => !unit.rootLevel || unit.lessons?.length);
+    const hasUnits = visibleUnits.length > 0;
     empty.hidden = hasUnits;
     list.hidden = !hasUnits;
     if (!hasUnits) {
       list.innerHTML = "";
       return;
     }
-    list.innerHTML = scheduleUnits
+    let directoryIndex = 0;
+    list.innerHTML = visibleUnits
       .map((unit, index) => {
-        const chapter = chapterLabel(index);
+        const flat = !!unit.rootLevel;
+        const chapter = flat ? "" : chapterLabel(directoryIndex++);
         const displayName = unit.customName ? unit.customName : "默认单元";
         const editing = unit.editing;
         const titleHtml = editing
@@ -12977,10 +12991,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
   }
 
   function addScheduleUnit() {
-    if (isFlatTeacherDemoSchedule()) {
-      openAddCourseModal(flattenDemoScheduleUnits().id);
-      return;
-    }
+    migrateFlatDemoSchedule();
     scheduleUnits.forEach((u) => {
       u.editing = false;
     });
@@ -13715,6 +13726,7 @@ td { font-family: SimSun, "Microsoft YaHei", sans-serif; font-size: 12pt; mso-nu
       if (scheduleMode === "edit" && !scheduleDirty) return;
       openPublishNowModal();
     });
+    bindManageControl("jw-add-root-resource-btn", "click", addRootScheduleResource);
     bindManageControl("jw-add-unit-btn", "click", addScheduleUnit);
     bindScheduleUnits();
 
