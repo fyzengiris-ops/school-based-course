@@ -9134,7 +9134,16 @@
     });
   }
 
+  function renderLearnersBreadcrumb() {
+    const crumb = $("#jw-learners-crumb-current");
+    if (!crumb) return;
+    const row = manageCourseList.find((item) => item.id === learnersCourseId);
+    const name = manageCourseTitle(row);
+    crumb.textContent = name ? `学习名单——${name}` : "学习名单";
+  }
+
   function renderLearnersTable() {
+    renderLearnersBreadcrumb();
     const tbody = $("#jw-learners-tbody");
     const thead = $("#jw-learners-thead");
     const countEl = $("#jw-learners-record-count");
